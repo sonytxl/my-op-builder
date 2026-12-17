@@ -11,14 +11,14 @@ permissions:
 
 env:
   OPENWRT_SOURCE: https://github.com/VIKINGYFY/immortalwrt
-  OPENWRT_BRANCH: "main"
+  OPENWRT_BRANCH: "owrt"
   CONFIG_NAME: redmi-ax6-d.config
   FIRMWARE_NAME: redmi-ax6
   ACTIONS_RUNNER_FORCE_NODE24_WARNING: "false"
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: 1. Checkout
@@ -46,7 +46,7 @@ jobs:
           
           # 3. 补齐 OpenWrt 编译基础包 + eBPF/BTF 编译关键依赖 (clang, llvm, zstd)
           sudo -E apt-get -qq update
-          sudo -E apt-get -qq install -y ccache ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libreadline-dev libssl-dev libtool llvm lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python2.7 python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev libzstd-dev zstd
+          sudo -E apt-get -qq install -y ccache ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm lrzsz genisoimage msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev libzstd-dev zstd
 
       - name: 3. Clone Correct OpenWrt source code
         run: |
@@ -166,7 +166,7 @@ jobs:
           files: firmware_release/*
           body: |
             ## 🚀 红米AX6专属高能固件（每月2号自动云更新）
-            - **源码物料**: `VIKINGYFY/immortalwrt` (main 分支)
+            - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
             - **硬核底座**: Linux 6.18 内核 + 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
             
             🚀 **开箱即用自动化**:
