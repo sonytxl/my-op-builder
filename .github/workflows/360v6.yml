@@ -23,7 +23,7 @@ jobs:
       - name: 1. Checkout
         uses: actions/checkout@v4
 
-      - name: 2. Free Disk Space, Init Env & Pre-install Rust
+      - name: 2. Free Disk Space, Init Env
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
@@ -35,25 +35,25 @@ jobs:
           sudo mkswap /mnt/swapfile
           sudo swapon /mnt/swapfile
           
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-          export PATH="$HOME/.cargo/bin:$PATH"
-          rustc --version
-          
           sudo -E apt-get -qq update
-          sudo -E apt-get -qq install -y ccache ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm lrzsz genisoimage msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev libzstd-dev zstd
+          sudo -E apt-get -qq install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
 
       - name: 3. Clone Correct OpenWrt source code
         run: |
           git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
+
+      - name: 4a. Get cache week
+        id: cache-week
+        run: echo "week=$(date +%Y-%U)" >> $GITHUB_OUTPUT
 
       - name: 4. ⚡ Setup OpenWrt Ccache (统一 IPQ60xx 家族硬件加速缓存键)
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/immortalwrt/.ccache
           # 360v6/红米AX5/京东云亚瑟全部同属 IPQ60xx 族系，完美共享云端中间件缓存
-          key: ${{ runner.os }}-openwrt-ipq60xx-ccache-${{ github.sha }}
+          key: ${{ runner.os }}-openwrt-ipq60xx-owrt-ccache-${{ steps.cache-week.outputs.week }}
           restore-keys: |
-            ${{ runner.os }}-openwrt-ipq60xx-ccache-
+            ${{ runner.os }}-openwrt-ipq60xx-owrt-ccache-
 
       - name: 5. Load Feeds configurations
         run: |
@@ -87,12 +87,12 @@ jobs:
           cd immortalwrt
           # 修正：将编译阶段的 Ccache 目录死死咬住第 4 步开辟的物理路径，杜绝死锁报错
           export CCACHE_DIR=${{ github.workspace }}/immortalwrt/.ccache
-          ccache -M 5G
+          ccache -M 2G
           
           echo -e "$(nproc) thread compile"
           make -j$(nproc) || {
             echo "多线程编译失败，正在使用单线程生成详细日志..."
-            make -j1 V=s 2>&1 | tee compile_error.log
+            timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
             exit 1
           }
 

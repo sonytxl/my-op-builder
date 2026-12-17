@@ -24,7 +24,7 @@ jobs:
       - name: 1. Checkout
         uses: actions/checkout@v4
 
-      - name: 2. Free Disk Space, Init Env & Pre-install eBPF/Rust Toolchain
+      - name: 2. Free Disk Space, Init Env & Pre-install eBPF Toolchain
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
@@ -37,28 +37,28 @@ jobs:
           sudo swapon /mnt/swapfile
           
           # 1. 安装 Rust 环境
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-          export PATH="$HOME/.cargo/bin:$PATH"
-          rustc --version
-          
           # 2. 安装 pnpm 前端工具链
           sudo npm install -g pnpm
           
           # 3. 补齐 OpenWrt 编译基础包 + eBPF/BTF 编译关键依赖 (clang, llvm, zstd)
           sudo -E apt-get -qq update
-          sudo -E apt-get -qq install -y ccache ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm lrzsz genisoimage msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev libzstd-dev zstd
+          sudo -E apt-get -qq install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
 
       - name: 3. Clone Correct OpenWrt source code
         run: |
           git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
 
+      - name: 4a. Get cache week
+        id: cache-week
+        run: echo "week=$(date +%Y-%U)" >> $GITHUB_OUTPUT
+
       - name: 4. ⚡ Setup OpenWrt Ccache (统一 IPQ807x 家族硬件加速缓存键)
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/immortalwrt/.ccache
-          key: ${{ runner.os }}-openwrt-ipq807x-ccache-${{ github.sha }}
+          key: ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-${{ steps.cache-week.outputs.week }}
           restore-keys: |
-            ${{ runner.os }}-openwrt-ipq807x-ccache-
+            ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-
 
       - name: 5. Load Feeds & Clone kenzok8 openwrt-daede
         run: |
@@ -81,6 +81,7 @@ jobs:
           # 1. 基础编译与 Ccache 逻辑
           echo "CONFIG_CCACHE=y" >> .config
           echo "CONFIG_DEVEL=y" >> .config
+          echo "CONFIG_RUST_USE_PREBUILT_HOST=y" >> .config
           
           # 2. ⚡ 物理注入 daede / eBPF / BTF 内核依赖硬要求 (防崩关键)
           cat <<EOF >> .config
@@ -124,12 +125,12 @@ jobs:
         run: |
           cd immortalwrt
           export CCACHE_DIR=${{ github.workspace }}/immortalwrt/.ccache
-          ccache -M 5G
+          ccache -M 2G
           
           echo -e "$(nproc) thread compile"
           make -j$(nproc) || {
             echo "多线程编译失败，正在使用单线程生成详细日志..."
-            make -j1 V=s 2>&1 | tee compile_error.log
+            timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
             exit 1
           }
 
