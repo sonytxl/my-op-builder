@@ -5,10 +5,7 @@ echo "🚀 开始执行 qualcomm IPQ50xx/60XX/80xx 纯净量产版编译前置�
 # 🔧 修正 1：编译核心参数注入区（集权管理）
 # 所有的硬改内存寻址、Ccache 缓存开关以及硬件物理层补丁在这里统一追加！
 # =====================================================================
-echo "📦 注入高能硬改内存与 CCache 全局编译缓存优化..."
-echo "CONFIG_RUST_USE_PREBUILT_HOST=y" >> .config
-echo "CONFIG_DEVEL=y" >> .config
-echo "CONFIG_CCACHE=y" >> .config
+echo "📦 注入 USB 硬件驱动 (编译开关已写入各 config 种子; ax6-d 由其 workflow 注入)..."
 
 # 🩸 架构师核心增补：强行超度高通 60xx 家族内置硬盘物理层死锁，焊死亚瑟 USB 3.0 通信硬轨
 # (注：此3行参数对不带硬盘的红米AX6、360v6在内核自动精简时完全无害、自动忽略)
