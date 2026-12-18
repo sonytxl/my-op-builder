@@ -12,6 +12,7 @@ permissions:
 env:
   OPENWRT_SOURCE: https://github.com/VIKINGYFY/immortalwrt
   OPENWRT_BRANCH: "owrt"
+  UPSTREAM_COMMIT: "8207f64cbc57d12b11f78ddb5cd1ddac863f5b1a" # 2026-12-16 验证版
   CONFIG_NAME: redmi-ax6.config
   FIRMWARE_NAME: redmi-ax6
 
@@ -42,6 +43,7 @@ jobs:
       - name: 3. Clone Correct OpenWrt source code
         run: |
           git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
+          cd immortalwrt && git fetch --depth 1 origin $UPSTREAM_COMMIT && git checkout $UPSTREAM_COMMIT && cd ..
 
       - name: 4a. Get cache week
         id: cache-week
