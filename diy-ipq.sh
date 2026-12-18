@@ -60,6 +60,6 @@ echo "✅ 前置 DIY 底层注入圆满完成！"
 # HomeProxy 修复: client.js 取了 hosts 纯对象, fwtool 需要 Hosts 实例(getIPHints)
 HP_JS=$(find feeds package -path "*view/homeproxy/client.js" 2>/dev/null | head -1)
 if [ -n "$HP_JS" ]; then
-  sed -i 's/hosts = data\[2\]?.hosts;/hosts = data[2];/' "$HP_JS"
+  sed -i -E 's/hosts ?= ?data\[2\]\?\.hosts/hosts=data[2]/'  "$HP_JS"
   echo "HomeProxy getIPHints 补丁已打: $HP_JS"
 fi
