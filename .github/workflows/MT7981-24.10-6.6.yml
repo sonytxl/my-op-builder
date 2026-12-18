@@ -11,7 +11,8 @@ permissions:
 
 env:
   OPENWRT_SOURCE: https://github.com/padavanonly/immortalwrt-mt798x-6.6
-  OPENWRT_BRANCH: "openwrt-24.10-6.6" 
+  OPENWRT_BRANCH: "openwrt-24.10-6.6"
+  UPSTREAM_COMMIT: "fcb499daba23f5614e179d8ba298a634998c600b" # 2026-10-28, 12-02验证版; 12-17 mtwifi安全修复疑似破坏编译, 升级前先单台验证 
   CONFIG_NAME: mt7981-24.10-6.6.config
   FIRMWARE_NAME: immortalwrt-mt7981-6.6
 
@@ -43,6 +44,7 @@ jobs:
       - name: 4. Clone OpenWrt source code
         run: |
           git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
+          cd immortalwrt && git fetch --depth 1 origin $UPSTREAM_COMMIT && git checkout $UPSTREAM_COMMIT && cd ..
 
       - name: 4a. Get cache week
         id: cache-week
@@ -69,8 +71,11 @@ jobs:
       - name: 7. Load Feeds configurations
         run: |
           cd immortalwrt
+          echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
+          git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
           
       - name: 8. ✨ Generate the .config file
         run: |
@@ -80,7 +85,26 @@ jobs:
           cp ../$CONFIG_NAME .config
           ../diy-mtk.sh
           
+          cat <<EOF >> .config
+          CONFIG_KERNEL_DEBUG_INFO=y
+          CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
+          CONFIG_KERNEL_DEBUG_INFO_BTF=y
+          CONFIG_KERNEL_CGROUPS=y
+          CONFIG_KERNEL_CGROUP_BPF=y
+          CONFIG_KERNEL_BPF_EVENTS=y
+          CONFIG_BPF_TOOLCHAIN_HOST=y
+          CONFIG_KERNEL_XDP_SOCKETS=y
+          CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
+          CONFIG_PACKAGE_luci-app-daede=y
+          CONFIG_PACKAGE_daed=y
+          EOF
+          mkdir -p files/etc/nikki/run
+          ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
+          ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.dat
           make defconfig
+          sed -i 's/CONFIG_PACKAGE_ip-tiny=y/# CONFIG_PACKAGE_ip-tiny is not set/g' .config
+          sed -i 's/CONFIG_PACKAGE_ip-full=m/CONFIG_PACKAGE_ip-full=y/g' .config
+          echo "CONFIG_PACKAGE_ip-full=y" >> .config
           cp .config ../$CONFIG_NAME-build
 
       - name: 9. Download packages
@@ -147,7 +171,8 @@ jobs:
             - 自动重启，终端，ddns，upnp
             
             📦 **包含核心插件 (告别历史包袱)**:
-            - ✈️ **科学三擎**: OpenClash (Mihomo 内核, 2026-12 新增), Passwall (Xray内核), HomeProxy (Sing-box 内核)
+            - ✈️ **科学三擎**: daed (eBPF 极速, 省心主力) + Nikki (Mihomo, Clash 订阅) + HomeProxy (Sing-box, 新协议兜底); 同时只开一个
+            - 📍 **上游钉版**: padavanonly fcb499d (2026-10-28 验证版), geo 数据预置共用不运行时下载
             - 🌍 **异地组网**: WireGuard, ZeroTier
             - 🛡️ **内网穿透**: Cloudflare Zero Trust (原生图形化面板)
             - 🎨 **界面美化**: Argon 主题 + 完美中文支持
