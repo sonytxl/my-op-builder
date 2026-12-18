@@ -22,7 +22,7 @@ jobs:
 
     steps:
       - name: 1. Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 2. Free Disk Space, Init Env & Pre-install eBPF Toolchain
         env:
@@ -53,7 +53,7 @@ jobs:
         run: echo "week=$(date +%Y-%U)" >> $GITHUB_OUTPUT
 
       - name: 4. ⚡ Setup OpenWrt Ccache (统一 IPQ807x 家族硬件加速缓存键)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/immortalwrt/.ccache
           key: ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-${{ steps.cache-week.outputs.week }}
@@ -136,7 +136,7 @@ jobs:
 
       - name: 9. Upload build logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OpenWrt_compile_error_log
           path: immortalwrt/compile_error.log
@@ -159,7 +159,7 @@ jobs:
           echo "release_date=$DATE_VAL" >> $GITHUB_ENV
 
       - name: 12. Upload firmware to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
