@@ -54,3 +54,13 @@ if [ -n "$HP_JS" ]; then
   sed -i -E 's/hosts ?= ?data\[2\]\?\.hosts/hosts=data[2]/' "$HP_JS"
   echo "HomeProxy getIPHints 补丁已打: $HP_JS"
 fi
+
+# 默认中文界面 (2026-12-18)
+mkdir -p package/base-files/files/etc/uci-defaults
+cat > package/base-files/files/etc/uci-defaults/97-lang-zh <<'EOS'
+#!/bin/sh
+uci set luci.main.lang='zh_cn'
+uci commit luci
+exit 0
+EOS
+chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh

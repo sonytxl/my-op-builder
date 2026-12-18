@@ -45,6 +45,10 @@ if [ -f /etc/config/wireless ]; then
     # 强制激活所有被禁用的 WiFi 物理天线（解锁高通天线满血并发）
     for radio in $(uci show wireless | grep "=wifi-device" | cut -d'.' -f2 | cut -d'=' -f1); do
         uci set wireless.${radio}.disabled='0'
+        uci set wireless.${radio}.country='CN'
+        band=$(uci get wireless.${radio}.band 2>/dev/null)
+        if [ "$band" = "5g" ]; then uci set wireless.${radio}.channel='149'; uci set wireless.${radio}.htmode='HE80'; fi
+        if [ "$band" = "2g" ]; then uci set wireless.${radio}.channel='6'; uci set wireless.${radio}.htmode='HE40'; fi
     done
     uci commit wireless
     wifi reload
@@ -63,3 +67,13 @@ if [ -n "$HP_JS" ]; then
   sed -i -E 's/hosts ?= ?data\[2\]\?\.hosts/hosts=data[2]/'  "$HP_JS"
   echo "HomeProxy getIPHints 补丁已打: $HP_JS"
 fi
+
+# 默认中文界面 (2026-12-18)
+mkdir -p package/base-files/files/etc/uci-defaults
+cat > package/base-files/files/etc/uci-defaults/97-lang-zh <<'EOS'
+#!/bin/sh
+uci set luci.main.lang='zh_cn'
+uci commit luci
+exit 0
+EOS
+chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh
