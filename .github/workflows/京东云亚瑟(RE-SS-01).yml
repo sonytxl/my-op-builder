@@ -129,13 +129,13 @@ jobs:
           body: |
             ## 🚀 京东云亚瑟 (JDCloud RE-SS-01) 专属高能固件（每月2号自动云更新）
             - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
-            - **硬核底座**: 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
+            - **硬核底座**: Linux 6.18 内核 + 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
             
             🚀 **开箱即用自动化**:
             - 自动定时重启，TTYD网页终端，满血版 wget-ssl，UPnP高并发端口映射
             
             🧩 **内嵌核心军火库**:
-            - ✈️ **跨境双擎**: HomeProxy (纯血内置 Sing-box 核心) + PassWall (极简化定制 Xray 灾备内核)
+            - ✈️ **跨境三擎**: OpenClash (Mihomo 内核, 2026-12 新增) + HomeProxy (纯血内置 Sing-box 核心) + PassWall (极简化定制 Xray 灾备内核)
             - 🛡️ **内网守卫**: Cloudflare Zero Trust 隧道
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
             - 🗄️ **轻量 NAS 存储**: 满血集成 Samba4 网络共享（完美唤醒内置 128G/256G 固态硬盘）

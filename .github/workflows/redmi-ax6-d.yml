@@ -166,7 +166,7 @@ jobs:
           name: "🚀 红米AX6 闭源满血双擎/eBPF极速版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
-            ## 🚀 红米AX6专属高能固件（每月2号自动云更新）
+            ## 🚀 红米AX6 daed 专版高能固件（每月2号自动云更新）
             - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
             - **硬核底座**: Linux 6.18 内核 + 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
             
@@ -175,6 +175,7 @@ jobs:
             
             🧩 **内嵌核心军火库**:
             - ⚡ **eBPF 狂暴引擎**: daede (原生集成最新 Web 仪表盘 + 原生 BTF 内核集成)
+            - 📦 **daed 专版说明**: 128M 闪存专供 daede, 不含 OpenClash; 需要 OpenClash 请刷 redmi-ax6 普通版 (三擎版)
             - ✈️ **跨境双擎**: HomeProxy (纯血内置 Sing-box 核心) + PassWall (极简化定制 Xray 灾备内核)
             - 🛡️ **内网守卫**: Cloudflare Zero Trust 隧道
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
