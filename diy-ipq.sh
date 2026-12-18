@@ -23,8 +23,8 @@ sed -i 's/192.168.1.1/192.168.61.1/g' package/base-files/files/bin/config_genera
 echo "🛠️ 正在写入底层硬件配置脚本 (Hostname, Timezone, WiFi)..."
 mkdir -p package/base-files/files/etc/uci-defaults
 
-# 写入合并版的 99-ecom-gateway-setup 脚本
-cat << "EOF" > package/base-files/files/etc/uci-defaults/99-ecom-gateway-setup
+# 写入合并版的 99-zz-ecom-gateway-setup 脚本
+cat << "EOF" > package/base-files/files/etc/uci-defaults/99-zz-ecom-gateway-setup
 #!/bin/sh
 
 # [A] 强行夺取主机名和时区控制权（完美解决原厂 sed 替换偶发性失效问题）
@@ -55,7 +55,7 @@ if [ -f /etc/config/wireless ]; then
 fi
 
 # [C] 功成身退，自杀销毁（保证只在刚刷机初次开机时执行一次，绝不内耗）
-rm -f /etc/uci-defaults/99-ecom-gateway-setup
+rm -f /etc/uci-defaults/99-zz-ecom-gateway-setup
 exit 0
 EOF
 
@@ -77,3 +77,12 @@ uci commit luci
 exit 0
 EOS
 chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh
+
+# 三擎默认不自启, 需要时 LuCI 手动启动 (2026-12-19 省内存)
+mkdir -p package/base-files/files/etc/uci-defaults
+cat > package/base-files/files/etc/uci-defaults/98-disable-proxies <<'EOS'
+#!/bin/sh
+for s in nikki daed homeproxy; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
+exit 0
+EOS
+chmod +x package/base-files/files/etc/uci-defaults/98-disable-proxies

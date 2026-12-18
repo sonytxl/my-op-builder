@@ -64,3 +64,12 @@ uci commit luci
 exit 0
 EOS
 chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh
+
+# 三擎默认不自启, 需要时 LuCI 手动启动 (2026-12-19 省内存)
+mkdir -p package/base-files/files/etc/uci-defaults
+cat > package/base-files/files/etc/uci-defaults/98-disable-proxies <<'EOS'
+#!/bin/sh
+for s in nikki daed homeproxy; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
+exit 0
+EOS
+chmod +x package/base-files/files/etc/uci-defaults/98-disable-proxies
