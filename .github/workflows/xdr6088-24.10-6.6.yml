@@ -2,9 +2,6 @@ name: Build OP for MT7986(24.10-6.6)(XDR6088)
 
 on:
   workflow_dispatch:
-  schedule:
-    # 对应北京时间每月 2 号凌晨 00:00 (UTC 时间 1 号 16:00)
-    # - cron: '0 16 1 * *'
 
 permissions:
   contents: write
