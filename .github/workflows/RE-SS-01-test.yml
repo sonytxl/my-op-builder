@@ -9,6 +9,7 @@ permissions:
 env:
   OPENWRT_SOURCE: https://github.com/VIKINGYFY/immortalwrt
   OPENWRT_BRANCH: "owrt"
+  UPSTREAM_COMMIT: "8207f64cbc57d12b11f78ddb5cd1ddac863f5b1a" # 2026-12-16 验证版, IPQ全线钉版
   CONFIG_NAME: RE-SS-01-test.config
   FIRMWARE_NAME: jdc-ax1800pro-test
 
@@ -38,6 +39,7 @@ jobs:
       - name: 3. Clone Correct OpenWrt source code
         run: |
           git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
+          cd immortalwrt && git fetch --depth 1 origin $UPSTREAM_COMMIT && git checkout $UPSTREAM_COMMIT && cd ..
 
       - name: 4a. Get cache week
         id: cache-week
@@ -52,14 +54,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-openwrt-ipq60xx-owrt-ccache-
 
-      - name: 5. Load Feeds + Nikki feed + daede
+      - name: 5. Load Feeds + Nikki feed + NaiLink ipk
         run: |
           cd immortalwrt
           echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
-          git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
+          # NaiLink 官方 ipk 预置 (与 daed 冲突, 试验版替代 daed; 首启自动安装)
+          mkdir -p files/root/nailink files/etc/uci-defaults
+          curl -L -o files/root/nailink/daed-router.ipk https://github.com/slobys/NaiLink/releases/download/openwrt-v0.6.94/daed-router-0.6.94-aarch64_cortex-a53.ipk
+          curl -L -o files/root/nailink/luci-app-daed-router.ipk https://github.com/slobys/NaiLink/releases/download/openwrt-v0.6.94/luci-app-daed-router-0.6.94.ipk
+          cat > files/etc/uci-defaults/98-nailink-install <<'EOS'
+          #!/bin/sh
+          opkg install /root/nailink/daed-router.ipk /root/nailink/luci-app-daed-router.ipk && rm -rf /root/nailink
+          exit 0
+          EOS
+          chmod +x files/etc/uci-defaults/98-nailink-install
+          # BTF 内核涨至 7.3MB, 试验机 2GB 分区扩内核上限 6M->12M
+          sed -i 's/KERNEL_SIZE := 6144k/KERNEL_SIZE := 12288k/' target/linux/qualcommax/image/ipq60xx.mk
           
       - name: 6. ✨ Generate the .config file (强力注入参数并跑通共享脚本)
         run: |
@@ -78,8 +90,6 @@ jobs:
           CONFIG_BPF_TOOLCHAIN_HOST=y
           CONFIG_KERNEL_XDP_SOCKETS=y
           CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
-          CONFIG_PACKAGE_luci-app-daede=y
-          CONFIG_PACKAGE_daed=y
           CONFIG_PACKAGE_ip-full=y
           EOF
           
@@ -147,10 +157,9 @@ jobs:
             - **目标硬件**: 改版 1G 内存 + SSD 存储的自用测试机，勿刷客户机
 
             🧩 **试验插件全家桶（同一时间只能启用一个透明代理！）**:
-            - ✈️ **正式三擎**: OpenClash (Mihomo) + HomeProxy (Sing-box) + PassWall (Xray)
-            - 🆕 **Nikki**: Mihomo 现代壳 (fw4 原生, 与 OpenClash 对比测试)
-            - 🆕 **daede/daed**: eBPF 透明代理 (kenzok8 打包, daed 面板上游已归档)
-            - 📦 **NaiLink**: 未编译进固件，刷机后用官方 ipk 装到 SSD 试 (daed 二开, 观察中)
+            - 🆕 **NaiLink 0.6.94**: daed 二开 (与 daed 冲突, 本版替代 daed; 官方 ipk 预置, 首启自动安装)
+            - ✈️ **Nikki**: Mihomo 现代壳 (fw4 原生) + **HomeProxy** (Sing-box) + **PassWall** (Xray)
+            - 📍 **上游钉版**: VIKINGYFY owrt 8207f64 (2026-12-16 验证版); 内核上限扩至 12M (BTF)
             - 🛡️ Cloudflare Zero Trust / WireGuard / ZeroTier / Samba4 / Argon 主题
 
             ⚠️ **使用须知**:
