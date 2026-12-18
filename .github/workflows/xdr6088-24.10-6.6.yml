@@ -14,21 +14,16 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: 1. Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: 2. Free Disk Space (极致清理)
-        uses: jlumbroso/free-disk-space@main
-        with:
-          tool-cache: true
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          swap-storage: true
+      - name: 2. Free Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
 
       - name: 3. Init Env, Create 10G Swap & Install Rust
         env:
@@ -39,20 +34,15 @@ jobs:
           sudo mkswap /mnt/swapfile
           sudo swapon /mnt/swapfile
           
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-          export PATH="$HOME/.cargo/bin:$PATH"
-          rustc --version
-          
-          sudo rm -rf /etc/apt/sources.list.d/*
           sudo -E apt-get -qq update
-          sudo -E apt-get -qq install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libreadline-dev libssl-dev libtool llvm lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python2.7 python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev libzstd-dev zstd
+          sudo -E apt-get -qq install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
 
       - name: 4. Clone OpenWrt source code
         run: |
           git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
 
       - name: 5. 📦 Cache Downloaded Packages (MT7986 专属 dl 缓存)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: immortalwrt/dl
           key: ${{ runner.os }}-openwrt-dl-mt7986-6.6-${{ hashFiles('**/feeds.conf.default') }}
@@ -60,7 +50,7 @@ jobs:
             ${{ runner.os }}-openwrt-dl-mt7986-6.6-
 
       - name: 6. ⚡ Setup ccache (保卫核心编译碎片)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/immortalwrt/.ccache
           key: ${{ runner.os }}-openwrt-ccache-mt7986-6.6-${{ github.sha }}
@@ -70,6 +60,7 @@ jobs:
       - name: 7. Load Feeds
         run: |
           cd immortalwrt
+          echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           
@@ -97,13 +88,13 @@ jobs:
           echo -e "$(nproc) thread compile"
           make -j$(nproc) || {
             echo "多线程编译失败，正在使用单线程生成详细日志..."
-            make -j1 V=s 2>&1 | tee compile_error.log
+            timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
             exit 1
           }
 
       - name: 11. Upload build logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MTK_compile_error_log
           path: immortalwrt/compile_error.log
@@ -127,7 +118,7 @@ jobs:
           echo "release_date=$(TZ='Asia/Shanghai' date +"%Y-%m-%d %H:%M")" >> $GITHUB_ENV
           
       - name: 14. Upload firmware to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
@@ -146,7 +137,7 @@ jobs:
             - 完美支持：`TP-Link TL-XDR6088` (128M 大分区版)
             
             📦 **核心功能与插件 (告别历史包袱)**:
-            - ✈️ **科学双擎**: Passwall (Xray 内核), HomeProxy (sing-box 内核)
+            - ✈️ **科学双擎 (128M 闪存甜点搭配)**: Nikki (Mihomo 现代壳, fw4 原生) + Passwall (Xray 内核备用)
             - 🌍 **异地组网**: WireGuard, ZeroTier
             - 🛡️ **内网穿透**: Cloudflare Zero Trust (原生图形化面板)
             - 🗄️ **轻量 NAS**: Samba4
