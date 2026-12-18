@@ -124,7 +124,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 京东云亚瑟 AX1800 Pro 闭源满血双擎版 (${{ env.release_date }})"
+          name: "🚀 京东云亚瑟 AX1800 Pro 闭源满血三擎版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
             ## 🚀 京东云亚瑟 (JDCloud RE-SS-01) 专属高能固件（每月2号自动云更新）

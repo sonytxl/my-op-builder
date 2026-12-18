@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   schedule:
     # 对应北京时间每月 2 号凌晨 00:00 (UTC 时间 1 号 16:00)
-    - cron: '0 16 1 * *'
+    - cron: '0 20 1 * *'
 
 permissions:
   contents: write
@@ -23,7 +23,7 @@ jobs:
       - name: 1. Checkout
         uses: actions/checkout@v7
 
-      - name: 2. Free Disk Space, Init Env
+      - name: 2. Free Disk Space, Init Env & Pre-install eBPF Toolchain
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
@@ -35,6 +35,7 @@ jobs:
           sudo mkswap /mnt/swapfile
           sudo swapon /mnt/swapfile
           
+          sudo npm install -g pnpm
           sudo -E apt-get -qq update
           sudo -E apt-get -qq install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
 
@@ -55,11 +56,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-
 
-      - name: 5. Load Feeds configurations
+      - name: 5. Load Feeds (含 Nikki) & Clone kenzok8 openwrt-daede
         run: |
           cd immortalwrt
+          echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
+          git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
           
       - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐)
         run: |
@@ -70,11 +74,38 @@ jobs:
           cd immortalwrt
           cp ../$CONFIG_NAME .config
           
-          # 强制物理注入编译开关，焊死 Ccache 底层逻辑
-          
+          # daede / eBPF / BTF 内核依赖硬要求 (原 ax6-d 注入, 合并后搬到 ax6)
+          cat <<EOF >> .config
+          CONFIG_KERNEL_DEBUG_INFO=y
+          CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
+          CONFIG_KERNEL_DEBUG_INFO_BTF=y
+          CONFIG_KERNEL_CGROUPS=y
+          CONFIG_KERNEL_CGROUP_BPF=y
+          CONFIG_KERNEL_BPF_EVENTS=y
+          CONFIG_BPF_TOOLCHAIN_HOST=y
+          CONFIG_KERNEL_XDP_SOCKETS=y
+          CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
+          CONFIG_PACKAGE_luci-app-daede=y
+          CONFIG_PACKAGE_daed=y
+          EOF
+
           # 执行外部预置脚本
           ../diy-ipq.sh
-          
+
+          # Nikki geo 共用: 软链到 v2ray 预置数据, 不运行时下载 (128M 闪存 overlay 余量小)
+          mkdir -p files/etc/nikki/run
+          ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
+          ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.dat
+
+          make defconfig
+
+          # ip-full 替换 mini 版, 确保 eBPF 路由表挂载成功 (原 ax6-d 修正)
+          sed -i 's/CONFIG_PACKAGE_ip-tiny=y/# CONFIG_PACKAGE_ip-tiny is not set/g' .config
+          sed -i 's/CONFIG_PACKAGE_ip-full=m/CONFIG_PACKAGE_ip-full=y/g' .config
+          echo "CONFIG_PACKAGE_ip-full=y" >> .config
+          echo "CONFIG_PACKAGE_kmod-tun=y" >> .config
+          echo "CONFIG_PACKAGE_kmod-sched-core=y" >> .config
+
           make defconfig
           cp .config ../$CONFIG_NAME-build
 
@@ -127,7 +158,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 红米AX6 闭源满血双擎版 (${{ env.release_date }})"
+          name: "🚀 红米AX6 闭源满血三擎版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
             ## 🚀 红米AX6专属高能固件（每月2号自动云更新）
@@ -138,7 +169,8 @@ jobs:
             - 自动定时重启，TTYD网页终端，DDNS满血版 wget-ssl，UPnP高并发端口映射
             
             🧩 **内嵌核心军火库**:
-            - ✈️ **跨境三擎**: OpenClash (Mihomo 内核, 2026-12 新增) + HomeProxy (纯血内置 Sing-box 核心) + PassWall (极简化定制 Xray 灾备内核)
+            - ✈️ **跨境三擎**: daed (eBPF 省心主力) + Nikki (Mihomo 内核烤进固件, Clash 订阅手动选节点) + HomeProxy (Sing-box 兜底新协议)
+            - 📦 **128M 闪存说明**: 已砍 OpenClash/PassWall; GeoIP/GeoSite 编译时预置一份 daed/Nikki 共用, 请勿开启 geo 自动更新; 三个代理同时只开一个
             - 🛡️ **内网守卫**: Cloudflare Zero Trust 隧道
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
             - 🎨 **视觉交互**: 现代科技暗黑 Argon 主题 + 100% 汉化对齐

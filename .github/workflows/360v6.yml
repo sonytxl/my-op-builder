@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   schedule:
     # 对应北京时间每月 2 号凌晨 00:00 (UTC 时间 1 号 16:00)
-    - cron: '0 16 1 * *'
+    - cron: '0 18 1 * *'
 
 permissions:
   contents: write
@@ -124,7 +124,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 360v6 闭源满血双擎版 (${{ env.release_date }})"
+          name: "🚀 360v6 闭源满血三擎版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
             ## 🚀 360v6 专属高能固件（每月2号自动云更新）
