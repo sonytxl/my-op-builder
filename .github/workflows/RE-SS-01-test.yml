@@ -1,0 +1,159 @@
+name: Build OP for RE-SS-01 TEST (插件试验版)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  OPENWRT_SOURCE: https://github.com/VIKINGYFY/immortalwrt
+  OPENWRT_BRANCH: "owrt"
+  CONFIG_NAME: RE-SS-01-test.config
+  FIRMWARE_NAME: jdc-ax1800pro-test
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: 1. Checkout
+        uses: actions/checkout@v7
+
+      - name: 2. Free Disk Space, Init Env
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          
+          sudo fallocate -l 10G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          
+          sudo -E apt-get -qq update
+          sudo -E apt-get -qq install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
+
+      - name: 3. Clone Correct OpenWrt source code
+        run: |
+          git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
+
+      - name: 4a. Get cache week
+        id: cache-week
+        run: echo "week=$(date +%Y-%U)" >> $GITHUB_OUTPUT
+
+      - name: 4. ⚡ Setup OpenWrt Ccache (物理对齐 IPQ60xx 家族，无缝共享白嫖 360v6 缓存)
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/immortalwrt/.ccache
+          # 核心优化：与 360v6 采用完全相同的键值！亚瑟可以直接秒级加载 360v6 跑好的缓存，免去重复编译内耗
+          key: ${{ runner.os }}-openwrt-ipq60xx-owrt-ccache-${{ steps.cache-week.outputs.week }}
+          restore-keys: |
+            ${{ runner.os }}-openwrt-ipq60xx-owrt-ccache-
+
+      - name: 5. Load Feeds + Nikki feed + daede
+        run: |
+          cd immortalwrt
+          echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
+          git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
+          
+      - name: 6. ✨ Generate the .config file (强力注入参数并跑通共享脚本)
+        run: |
+          chmod +x ./diy-ipq.sh
+          cd immortalwrt
+          
+          # 把你的 RE-SS-01.config 塞进工作区
+          cp ../$CONFIG_NAME .config
+          cat <<EOF >> .config
+          CONFIG_KERNEL_DEBUG_INFO=y
+          CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
+          CONFIG_KERNEL_DEBUG_INFO_BTF=y
+          CONFIG_KERNEL_CGROUPS=y
+          CONFIG_KERNEL_CGROUP_BPF=y
+          CONFIG_KERNEL_BPF_EVENTS=y
+          CONFIG_BPF_TOOLCHAIN_HOST=y
+          CONFIG_KERNEL_XDP_SOCKETS=y
+          CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
+          CONFIG_PACKAGE_luci-app-daede=y
+          CONFIG_PACKAGE_daed=y
+          CONFIG_PACKAGE_ip-full=y
+          EOF
+          
+          # 执行改版后的通用型 diy-ipq.sh 脚本，完美适配 2x2 MIMO 芯片和 61.1 网段
+          ../diy-ipq.sh
+          
+          make defconfig
+          cp .config ../$CONFIG_NAME-build
+
+      - name: 7. Download packages
+        run: |
+          cd immortalwrt
+          make download -j8
+          find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
+
+      - name: 8. Compile the firmware (限流防爆，杜绝路径重叠死锁)
+        id: compile
+        run: |
+          cd immortalwrt
+          # 修正：将 Ccache 的环境变量死死咬住工作区绝对路径，彻底根除 Actions 卡死隐患
+          export CCACHE_DIR=${{ github.workspace }}/immortalwrt/.ccache
+          ccache -M 2G
+          
+          echo -e "$(nproc) thread compile"
+          make -j$(nproc) || {
+            echo "多线程编译失败，正在使用单线程生成详细日志..."
+            timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
+            exit 1
+          }
+
+      - name: 9. Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: OpenWrt_compile_error_log
+          path: immortalwrt/compile_error.log
+          
+      - name: 10. Package firmware
+        if: success()
+        run: |
+          mkdir -p firmware_release
+          find immortalwrt/bin/targets/ -type f \( -name "*.bin" -o -name "*.img" -o -name "*.ubi" \) -exec cp {} ./firmware_release/ \;
+          cd firmware_release
+          FIRMWARE_DATE=$(date +%Y-%m-%d)
+          # 修正：打包标签对齐京东云 JDC-Yaser 生产力资产标记
+          for f in *; do mv "$f" "JDC-Yaser-TEST-${FIRMWARE_DATE}-${f}"; done
+          
+      - name: 11. Generate release tag
+        if: success()
+        run: |
+          echo "release_tag=$(TZ='Asia/Shanghai' date +"%Y.%m.%d-%H%M")" >> $GITHUB_ENV
+          echo "release_date=$(TZ='Asia/Shanghai' date +"%Y-%m-%d %H:%M")" >> $GITHUB_ENV
+          
+      - name: 12. Upload firmware to Release
+        uses: softprops/action-gh-release@v3
+        if: success()
+        with:
+          tag_name: ${{ env.release_tag }}
+          name: "🧪 京东云亚瑟 RE-SS-01 插件试验版 (${{ env.release_date }})"
+          files: firmware_release/*
+          body: |
+            ## 🧪 京东云亚瑟 (JDCloud RE-SS-01) 插件试验版固件（仅手动触发，不进月度自动）
+            - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
+            - **硬核底座**: Linux 6.18 内核 + 高通闭源 Wi-Fi 驱动 + NSS 硬件卸载 + BTF/eBPF (为 dae 系开启)
+            - **目标硬件**: 改版 1G 内存 + SSD 存储的自用测试机，勿刷客户机
+
+            🧩 **试验插件全家桶（同一时间只能启用一个透明代理！）**:
+            - ✈️ **正式三擎**: OpenClash (Mihomo) + HomeProxy (Sing-box) + PassWall (Xray)
+            - 🆕 **Nikki**: Mihomo 现代壳 (fw4 原生, 与 OpenClash 对比测试)
+            - 🆕 **daede/daed**: eBPF 透明代理 (kenzok8 打包, daed 面板上游已归档)
+            - 📦 **NaiLink**: 未编译进固件，刷机后用官方 ipk 装到 SSD 试 (daed 二开, 观察中)
+            - 🛡️ Cloudflare Zero Trust / WireGuard / ZeroTier / Samba4 / Argon 主题
+
+            ⚠️ **使用须知**:
+            - 切换插件前先停用当前透明代理，防火墙规则冲突会断网
+            - 默认管理 IP: `192.168.61.1`，默认密码: `无`，Wi-Fi: `Ecom-WiFi` / `password`
+            - 交付打包时间: ${{ env.release_date }}
