@@ -160,7 +160,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 MTK 7981 满血三擎版 6.6内核 (${{ env.release_date }})"
+          name: "🚀 MTK 7981 满血双擎版 6.6内核 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
             ## 🚀 MTK 7981 纯净专属固件 (Padavanonly 6.6分支)
