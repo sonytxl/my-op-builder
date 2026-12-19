@@ -79,7 +79,7 @@ cat << "EOF2" > package/base-files/files/usr/bin/ecom-update
 #!/bin/sh
 REPO="sonytxl/my-op-builder"
 sysupgrade -b /root/backup-$(date +%Y%m%d).tar.gz
-url=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep browser_download_url | grep -i "mt7981.*sysupgrade" | head -1 | cut -d'"' -f4)
+url=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep browser_download_url | grep -i "$(cat /tmp/sysinfo/board_name | tr ',' '-').*sysupgrade" | head -1 | cut -d'"' -f4)
 [ -z "$url" ] && { echo "未找到 MT7981 固件"; exit 1; }
 curl -L -o /tmp/fw.bin "$url" || exit 1
 sysupgrade -v /tmp/fw.bin
