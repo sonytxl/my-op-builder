@@ -62,6 +62,7 @@ jobs:
         run: |
           cd immortalwrt
           echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
+          echo "src-git helloworld https://github.com/fw876/helloworld.git;dev" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
@@ -109,6 +110,7 @@ jobs:
           echo "CONFIG_PACKAGE_kmod-sched-core=y" >> .config
 
           sed -i "s/CONFIG_DMA_CMA=y/# CONFIG_DMA_CMA is not set/" .config
+          find target/linux -name "config-*" -exec sed -i "s/CONFIG_DMA_CMA=y/# CONFIG_DMA_CMA is not set/" {} +
           make defconfig
           cp .config ../$CONFIG_NAME-build
 
@@ -172,7 +174,7 @@ jobs:
             - 自动定时重启，TTYD网页终端，DDNS满血版 wget-ssl，UPnP高并发端口映射
             
             🧩 **内嵌核心军火库**:
-            - ✈️ **跨境三擎**: daed (eBPF 省心主力) + Nikki (Mihomo 内核烤进固件, Clash 订阅手动选节点) + HomeProxy (Sing-box 兜底新协议)
+            - ✈️ **跨境三擎**: daed (eBPF) + Nikki (Mihomo) + SSRPlus (Xray+Mihomo 全功能); 含 Cloudflare 隧道 (LuCI) + 一键升级/备份 (LuCI 入口)
             - 📦 **128M 闪存说明**: 已砍 OpenClash/PassWall; GeoIP/GeoSite 编译时预置一份 daed/Nikki 共用, 请勿开启 geo 自动更新; 三个代理同时只开一个
             - 🛡️ **内网守卫**: Cloudflare Zero Trust 隧道 + 一键升级/备份 (终端 ecom-update, 镜像加速)
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
