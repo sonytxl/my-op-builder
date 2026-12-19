@@ -85,3 +85,19 @@ curl -L -o /tmp/fw.bin "$url" || exit 1
 sysupgrade -v /tmp/fw.bin
 EOF2
 chmod +x package/base-files/files/usr/bin/ecom-update
+
+mkdir -p package/base-files/files/usr/lib/lua/luci/controller package/base-files/files/usr/lib/lua/luci/view/ecom
+cat > package/base-files/files/usr/lib/lua/luci/controller/ecom.lua <<'LUA'
+module("luci.controller.ecom", package.seeall)
+function index()
+ entry({"admin","system","ecom_update"}, template("ecom/update"), "一键升级", 90)
+ entry({"admin","system","ecom_update_run"}, call("run_update")).leaf=true
+end
+function run_update()
+ luci.sys.call("/usr/bin/ecom-update >/tmp/ecom-update.log 2>&1 &")
+ luci.http.redirect(luci.dispatcher.build_url("admin/system/ecom_update"))
+end
+LUA
+cat > package/base-files/files/usr/lib/lua/luci/view/ecom/update.htm <<'HTM'
+<%+header%><h2>一键升级/备份</h2><p>自动备份配置后从 GitHub 拉取最新固件升级（镜像加速）。</p><a class="btn cbi-button-action" href="<%=luci.dispatcher.build_url('admin/system/ecom_update_run')%>">开始升级</a><%+footer%>
+HTM
