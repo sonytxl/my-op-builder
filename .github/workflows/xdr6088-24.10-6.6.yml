@@ -63,6 +63,7 @@ jobs:
         run: |
           cd immortalwrt
           echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
+          echo "src-git helloworld https://github.com/fw876/helloworld.git;dev" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
           rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
@@ -145,7 +146,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: 🚀 MTK 7986 (XDR6088) 满血三擎版 6.6内核 (${{ env.release_date }})
+          name: 🚀 MTK 7986 (XDR6088) 满血双擎版 6.6内核 (${{ env.release_date }})
           files: firmware_release/*
           body: |
             ## 🚀 TP-Link XDR6088 专属固件 (Padavanonly 6.6分支)
@@ -160,7 +161,7 @@ jobs:
             - 完美支持：`TP-Link TL-XDR6088` (128M 大分区版)
             
             📦 **核心功能与插件 (告别历史包袱)**:
-            - ✈️ **科学三擎**: daed (eBPF 极速, 省心主力) + Nikki (Mihomo, Clash 订阅) + HomeProxy (Sing-box, 新协议兜底); 同时只开一个
+            - ✈️ **科学双擎**: HomeProxy (Sing-box 主力) + SSRPlus (Xray+Mihomo 全功能); 同时只开一个, 默认自启。含 Cloudflare Zero Trust 隧道 (LuCI) + 一键升级/备份 (LuCI 入口)
             - 📍 **上游钉版**: padavanonly fcb499d (2026-10-28 验证版), geo 数据预置共用不运行时下载
             - 🌍 **异地组网**: WireGuard, ZeroTier
             - 🛡️ **内网穿透**: Cloudflare Zero Trust (原生图形化面板)
