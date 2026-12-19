@@ -61,6 +61,7 @@ jobs:
       - name: 5. Load Feeds (含 Nikki) & Clone kenzok8 openwrt-daede
         run: |
           cd immortalwrt
+          echo "src-git helloworld https://github.com/fw876/helloworld.git;dev" >> feeds.conf.default
           echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
@@ -85,6 +86,7 @@ jobs:
           CONFIG_KERNEL_CGROUP_BPF=y
           CONFIG_KERNEL_BPF_EVENTS=y
           CONFIG_BPF_TOOLCHAIN_HOST=y
+          CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18/bin"
           CONFIG_KERNEL_XDP_SOCKETS=y
           CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
           CONFIG_PACKAGE_luci-app-daede=y
@@ -168,7 +170,7 @@ jobs:
             - **硬件**: N100 4×i226-V 2.5G，8+128，rootfs 2G 首次开机自动扩满整盘
             
             🧩 **内嵌核心**:
-            - ✈️ **跨境四擎**: Nikki (主力, 自动故障转移) + daed (eBPF) + HomeProxy (Sing-box) + PassWall (备用)，默认全不自启，手动启用后重启自动拉起
+            - ✈️ **跨境四擎**: Nikki (主力) + daed (eBPF) + SSRPlus (Xray+Mihomo) + HomeProxy + PassWall，默认全不自启，手动启用后重启自动拉起
             - 🛡️ **远程维护**: ZeroTier + WireGuard + Cloudflare Zero Trust 隧道 + ttyd 终端 + DDNS + UPnP
             - 🔌 **USB 无线网卡驱动**: ath9k/mt76/rtl 常用芯片，插上重启自动识别，LuCI 首次手动启用
             - 🎨 Argon 主题 + 中文
