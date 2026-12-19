@@ -100,8 +100,6 @@ jobs:
           CONFIG_BPF_TOOLCHAIN_HOST=y
           CONFIG_KERNEL_XDP_SOCKETS=y
           CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
-          CONFIG_PACKAGE_luci-app-daede=y
-          CONFIG_PACKAGE_daed=y
           EOF
           mkdir -p files/etc/nikki/run
           ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
@@ -176,7 +174,7 @@ jobs:
             - 自动重启，终端，ddns，upnp
             
             📦 **包含核心插件 (告别历史包袱)**:
-            - ✈️ **科学三擎**: daed (eBPF 极速, 省心主力) + Nikki (Mihomo, Clash 订阅) + HomeProxy (Sing-box, 新协议兜底); 同时只开一个
+            - ✈️ **科学双擎**: HomeProxy (Sing-box 主力) + PassWall (Xray 备用); 同时只开一个, 默认自启。含 Cloudflare Zero Trust 隧道 + 一键升级/备份 (终端 ecom-update)
             - 📍 **上游钉版**: padavanonly fcb499d (2026-10-28 验证版), geo 数据预置共用不运行时下载
             - 🌍 **异地组网**: WireGuard, ZeroTier
             - 🛡️ **内网穿透**: Cloudflare Zero Trust (原生图形化面板)
