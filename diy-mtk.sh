@@ -69,7 +69,19 @@ chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh
 mkdir -p package/base-files/files/etc/uci-defaults
 cat > package/base-files/files/etc/uci-defaults/98-disable-proxies <<'EOS'
 #!/bin/sh
-for s in nikki daed homeproxy sing-box; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
+for s in ; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
 exit 0
 EOS
 chmod +x package/base-files/files/etc/uci-defaults/98-disable-proxies
+
+mkdir -p package/base-files/files/usr/bin
+cat << "EOF2" > package/base-files/files/usr/bin/ecom-update
+#!/bin/sh
+REPO="sonytxl/my-op-builder"
+sysupgrade -b /root/backup-$(date +%Y%m%d).tar.gz
+url=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep browser_download_url | grep -i "mt7981.*sysupgrade" | head -1 | cut -d'"' -f4)
+[ -z "$url" ] && { echo "未找到 MT7981 固件"; exit 1; }
+curl -L -o /tmp/fw.bin "$url" || exit 1
+sysupgrade -v /tmp/fw.bin
+EOF2
+chmod +x package/base-files/files/usr/bin/ecom-update
