@@ -60,6 +60,11 @@ jobs:
             ${{ runner.os }}-openwrt-dl-mt7981-6.6-
             ${{ runner.os }}-openwrt-dl-
 
+      # 2026-12-19 #28: dl 缓存里的 go-mod-cache 不完整 (go-isatty/x-sys 缺文件,
+      # daed 编译挂)。只清 go-mod-cache 强制重下 Go 模块, dl 源码包缓存保留。
+      - name: 5a. 清理不完整的 go-mod-cache
+        run: rm -rf immortalwrt/dl/go-mod-cache
+
       - name: 6. ⚡ Cache Ccache (保卫核心编译碎片)
         uses: actions/cache@v6
         with:
