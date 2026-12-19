@@ -89,8 +89,6 @@ jobs:
           CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18/bin"
           CONFIG_KERNEL_XDP_SOCKETS=y
           CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
-          CONFIG_PACKAGE_luci-app-daede=y
-          CONFIG_PACKAGE_daed=y
           EOF
 
           # 执行外部预置脚本
@@ -170,7 +168,7 @@ jobs:
             - **硬件**: N100 4×i226-V 2.5G，8+128，rootfs 2G 首次开机自动扩满整盘
             
             🧩 **内嵌核心**:
-            - ✈️ **跨境四擎**: Nikki (主力) + daed (eBPF) + SSRPlus (Xray+Mihomo) + HomeProxy + PassWall，默认全不自启，手动启用后重启自动拉起
+            - ✈️ **跨境四擎**: Nikki (主力) + SSRPlus (Xray+Mihomo) + HomeProxy + PassWall，默认全不自启，手动启用后重启自动拉起
             - 🛡️ **远程维护**: ZeroTier + WireGuard + Cloudflare Zero Trust 隧道 + ttyd 终端 + DDNS + UPnP
             - 🔌 **USB 无线网卡驱动**: ath9k/mt76/rtl 常用芯片，插上重启自动识别，LuCI 首次手动启用
             - 🎨 Argon 主题 + 中文
