@@ -10,13 +10,6 @@ uci set system.@system[0].zonename='Asia/Shanghai'
 uci commit system
 exit 0
 EOF
-cat << "EOF" > package/base-files/files/etc/uci-defaults/98-disable-proxies
-#!/bin/sh
-for s in nikki daed homeproxy sing-box passwall; do
-    [ -x /etc/init.d/$s ] && /etc/init.d/$s disable
-done
-exit 0
-EOF
 # 首次开机自动扩容 rootfs 到整盘
 mkdir -p package/base-files/files/etc/init.d
 cat << "EOF" > package/base-files/files/etc/init.d/ecom-expand
