@@ -69,7 +69,7 @@ chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh
 mkdir -p package/base-files/files/etc/uci-defaults
 cat > package/base-files/files/etc/uci-defaults/98-disable-proxies <<'EOS'
 #!/bin/sh
-for s in nikki daed homeproxy; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
+for s in nikki daed homeproxy sing-box; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
 exit 0
 EOS
 chmod +x package/base-files/files/etc/uci-defaults/98-disable-proxies

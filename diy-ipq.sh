@@ -33,26 +33,44 @@ uci set system.@system[0].timezone='CST-8'
 uci set system.@system[0].zonename='Asia/Shanghai'
 uci commit system
 
-# [B] 动态接管并重写所有底层 WiFi 配置
-if [ -f /etc/config/wireless ]; then
-    # 修改 SSID 和密码（对齐工作室搞钱专用无线）
-    for iface in $(uci show wireless | grep "=wifi-iface" | cut -d'.' -f2 | cut -d'=' -f1); do
-        uci set wireless.${iface}.ssid='Ecom-WiFi'
-        uci set wireless.${iface}.encryption='psk2'
-        uci set wireless.${iface}.key='password'
-    done
-    
-    # 强制激活所有被禁用的 WiFi 物理天线（解锁高通天线满血并发）
-    for radio in $(uci show wireless | grep "=wifi-device" | cut -d'.' -f2 | cut -d'=' -f1); do
-        uci set wireless.${radio}.disabled='0'
-        uci set wireless.${radio}.country='CN'
-        band=$(uci get wireless.${radio}.band 2>/dev/null)
-        if [ "$band" = "5g" ]; then uci set wireless.${radio}.channel='149'; uci set wireless.${radio}.htmode='HE80'; fi
-        if [ "$band" = "2g" ]; then uci set wireless.${radio}.channel='6'; uci set wireless.${radio}.htmode='HE40'; fi
-    done
-    uci commit wireless
-    wifi reload
-fi
+# [B] WiFi 不能在这里直接改 (2026-12-19 AX6 #11 实刷验证):
+# boot(START=10) 里 wifi config -> kmodloader -> uci-defaults, 但 ath11k/NSS
+# 无线驱动加载晚, uci-defaults 执行时 wireless 还没有 radio 段, 改了个空,
+# 随后 hotplug 生成 auto/HE160 默认配置。改装一个 START=99 的一次性服务,
+# 等 radio 段生成后再套用, 套用完自删。
+cat > /etc/init.d/ecom-wifi <<'EOS'
+#!/bin/sh /etc/rc.common
+START=99
+boot() {
+    (
+        i=0
+        while [ $i -lt 30 ]; do
+            n=$(uci show wireless 2>/dev/null | grep -c "=wifi-device")
+            [ "$n" -ge 2 ] && break
+            i=$((i+1)); sleep 2
+        done
+        for iface in $(uci show wireless | grep "=wifi-iface" | cut -d'.' -f2 | cut -d'=' -f1); do
+            uci set wireless.${iface}.ssid='Ecom-WiFi'
+            uci set wireless.${iface}.encryption='psk2'
+            uci set wireless.${iface}.key='password'
+            uci set wireless.${iface}.disabled='0'
+        done
+        for radio in $(uci show wireless | grep "=wifi-device" | cut -d'.' -f2 | cut -d'=' -f1); do
+            uci set wireless.${radio}.disabled='0'
+            uci set wireless.${radio}.country='CN'
+            band=$(uci get wireless.${radio}.band 2>/dev/null)
+            if [ "$band" = "5g" ]; then uci set wireless.${radio}.channel='149'; uci set wireless.${radio}.htmode='HE80'; fi
+            if [ "$band" = "2g" ]; then uci set wireless.${radio}.channel='6'; uci set wireless.${radio}.htmode='HE40'; fi
+        done
+        uci commit wireless
+        wifi reload
+        /etc/init.d/ecom-wifi disable
+        rm -f /etc/init.d/ecom-wifi
+    ) &
+}
+EOS
+chmod +x /etc/init.d/ecom-wifi
+/etc/init.d/ecom-wifi enable
 
 # [C] 功成身退，自杀销毁（保证只在刚刷机初次开机时执行一次，绝不内耗）
 rm -f /etc/uci-defaults/99-zz-ecom-gateway-setup
@@ -82,7 +100,7 @@ chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh
 mkdir -p package/base-files/files/etc/uci-defaults
 cat > package/base-files/files/etc/uci-defaults/98-disable-proxies <<'EOS'
 #!/bin/sh
-for s in nikki daed homeproxy; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
+for s in nikki daed homeproxy sing-box; do [ -x /etc/init.d/$s ] && /etc/init.d/$s disable; done
 exit 0
 EOS
 chmod +x package/base-files/files/etc/uci-defaults/98-disable-proxies
