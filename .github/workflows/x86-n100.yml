@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 env:
-  OPENWRT_SOURCE: https://github.com/immortalwrt/immortalwrt
-  OPENWRT_BRANCH: "openwrt-24.10"
+  OPENWRT_SOURCE: https://github.com/openwrt/openwrt
+  OPENWRT_BRANCH: "v24.10.6"
   CONFIG_NAME: x86-n100.config
   FIRMWARE_NAME: x86-n100
 
