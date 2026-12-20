@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 env:
-  OPENWRT_SOURCE: https://github.com/openwrt/openwrt
-  OPENWRT_BRANCH: "v24.10.6"
+  OPENWRT_SOURCE: https://github.com/immortalwrt/immortalwrt
+  OPENWRT_BRANCH: "openwrt-24.10"
   CONFIG_NAME: x86-n100.config
   FIRMWARE_NAME: x86-n100
 
@@ -161,15 +161,15 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 N100 x86 四擎版 (${{ env.release_date }})"
+          name: "🚀 N100 x86 五擎版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
             ## 🚀 N100 x86 专属固件（每月2号自动云更新）
-            - **源码物料**: 官方 OpenWrt v24.10.6，内核与官方软件源对齐，opkg 装软件不失败
+            - **源码物料**: ImmortalWrt 24.10（feed 兼容 helloworld/small/nikki）
             - **硬件**: N100 4×i226-V 2.5G，8+128，rootfs 2G 首次开机自动扩满整盘
             
             🧩 **内嵌核心**:
-            - ✈️ **跨境四擎**: Nikki (主力) + SSRPlus (Xray+Mihomo) + HomeProxy + PassWall，默认全不自启，手动启用后重启自动拉起
+            - ✈️ **跨境五擎**: Nikki (主力) + SSRPlus (Xray+Mihomo，与 Nikki 共用 mihomo) + HomeProxy + PassWall + daed，插件保持各自默认自启状态
             - 🛡️ **远程维护**: ZeroTier + WireGuard + Cloudflare Zero Trust 隧道 + ttyd 终端 + DDNS + UPnP
             - 🔌 **USB 无线网卡驱动**: ath9k/mt76/rtl 常用芯片，插上重启自动识别，LuCI 首次手动启用
             - 🎨 Argon 主题 + 中文
@@ -177,5 +177,5 @@ jobs:
             ⚙️ **默认配线**:
             - 默认管理 IP: `192.168.51.1`
             - 默认登录密码: `无` (请登录后第一时间自行设定)
-            - 在线更新: 终端运行 `ecom-update`
+            - 一键升级/备份: LuCI「一键升级」页（升级前自动备份配置、校验后刷机），终端也可运行 `ecom-update`
             - 交付打包时间: ${{ env.release_date }}
