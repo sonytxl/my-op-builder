@@ -12,7 +12,7 @@ permissions:
 env:
   OPENWRT_SOURCE: https://github.com/VIKINGYFY/immortalwrt
   OPENWRT_BRANCH: "owrt"
-  UPSTREAM_COMMIT: "5c8e736980fbc2fee00a9f13a0b94e1a29fc6189" # 2026-09-30 ax6-d #14 同版
+  UPSTREAM_COMMIT: "8207f64cbc57d12b11f78ddb5cd1ddac863f5b1a" # 2026-12-16 验证版
   CONFIG_NAME: redmi-ax6.config
   FIRMWARE_NAME: redmi-ax6
 
