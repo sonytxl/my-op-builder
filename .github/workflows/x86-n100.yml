@@ -161,7 +161,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 N100 x86 五擎版 (${{ env.release_date }})"
+          name: "🚀 N100 x86 六擎版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
             ## 🚀 N100 x86 专属固件（每月2号自动云更新）
@@ -169,13 +169,13 @@ jobs:
             - **硬件**: N100 4×i226-V 2.5G，8+128，rootfs 2G 首次开机自动扩满整盘
             
             🧩 **内嵌核心**:
-            - ✈️ **跨境五擎**: Nikki (主力) + SSRPlus (Xray+Mihomo，与 Nikki 共用 mihomo) + HomeProxy + PassWall + daed，插件保持各自默认自启状态
+            - ✈️ **跨境六擎**: Nikki + OpenClash (Smart 内核预置) + SSRPlus (Xray+Mihomo，与 Nikki 共用 mihomo) + HomeProxy + PassWall + daed，插件保持各自默认自启状态
             - 🛡️ **远程维护**: ZeroTier + WireGuard + Cloudflare Zero Trust 隧道 + ttyd 终端 + DDNS + UPnP
             - 🔌 **USB 无线网卡驱动**: ath9k/mt76/rtl 常用芯片，插上重启自动识别，LuCI 首次手动启用
             - 🎨 Argon 主题 + 中文
             
             ⚙️ **默认配线**:
-            - 默认管理 IP: `192.168.51.1`
+            - 默认管理 IP: `192.168.81.1`
             - 默认登录密码: `无` (请登录后第一时间自行设定)
             - 一键升级/备份: LuCI「一键升级」页（升级前自动备份配置、校验后刷机），终端也可运行 `ecom-update`
             - 交付打包时间: ${{ env.release_date }}
