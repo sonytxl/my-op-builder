@@ -76,6 +76,10 @@ jobs:
           
           cd immortalwrt
           cp ../$CONFIG_NAME .config
+
+          # 亚瑟/AX5 JDC 为 12M HLOS 大分区 GPT, 内核上限 6144k -> 12288k (daed BTF 内核 7.67M)
+          sed -i 's/KERNEL_SIZE := 6144k/KERNEL_SIZE := 12288k/g' target/linux/qualcommax/image/ipq60xx.mk
+          grep -n "KERNEL_SIZE" target/linux/qualcommax/image/ipq60xx.mk | head
           
           # daede / eBPF / BTF 内核依赖硬要求 (原 ax6-d 注入, 合并后搬到 ax6)
           cat <<EOF >> .config
@@ -161,10 +165,11 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 红米IPQ6000 闭源满血三擎版 (${{ env.release_date }})"
+          name: "🚀 IPQ6000三机型 闭源满血三擎版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
-            ## 🚀 红米IPQ6000专属高能固件（每月2号自动云更新）
+            ## 🚀 IPQ6000 三机型固件: 京东云亚瑟 AX1800PRO / 360V6 / 红米 AX5 JDC（每月2号自动云更新）
+            - ⚠️ **亚瑟/AX5 JDC 仅限 12M HLOS 大分区 GPT 机器, 6M 原厂分区勿刷**
             - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
             - **硬核底座**: Linux 6.18 内核 + 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
             
@@ -172,7 +177,7 @@ jobs:
             - 自动定时重启，TTYD网页终端，DDNS满血版 wget-ssl，UPnP高并发端口映射
             
             🧩 **内嵌核心军火库**:
-            - ✈️ **跨境三擎**: daed (eBPF) + Nikki (Mihomo) + SSRPlus (Xray+Mihomo 全功能); 含 Cloudflare 隧道 (LuCI) + 一键升级/备份 (LuCI 入口)
+            - ✈️ **跨境三擎**: daed (eBPF) + Nikki (Mihomo) + SSRPlus (Xray, Mihomo 与 Nikki 共用一份); 含 Cloudflare 隧道 (LuCI) + 一键升级/备份 (LuCI 入口)
             - 📦 **128M 闪存说明**: 已砍 OpenClash/PassWall; GeoIP/GeoSite 编译时预置一份 daed/Nikki 共用, 请勿开启 geo 自动更新; 三个代理同时只开一个
             - 🛡️ **内网守卫**: Cloudflare Zero Trust 隧道 + 一键升级/备份 (终端 ecom-update, 镜像加速)
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
