@@ -9,8 +9,8 @@
 
 | 机型 | 芯片 | 源码 | 代理插件 | 定位 |
 |---|---|---|---|---|
-| MT7981（XR30 / RAX3000M / 360T7 等） | MT7981 双核 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus 双擎（SSRPlus 内置 mosdns 内核） | ≤30 台设备办公室 |
-| IPQ6000 四机型：京东云亚瑟 AX1800PRO / 360V6 / 红米 AX5 / 红米 AX5 JDC（魔改 1G 运存） | IPQ6000 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎（mihomo 共用一份） | 50–70 台设备；亚瑟/AX5 JDC 仅限 12M HLOS 大分区 |
+| MT7981（XR30 / RAX3000M / 360T7 等） | MT7981 双核 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus + Nikki 三擎（SSRPlus 内置 mosdns 内核，mihomo 共用） | ≤30 台设备办公室 |
+| IPQ6000 四机型：京东云亚瑟 AX1800PRO / 360V6 / 红米 AX5 / 红米 AX5 JDC（魔改 1G 运存） | IPQ6000 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎（mihomo 共用，SSRPlus 内置 mosdns 内核） | 50–70 台设备；亚瑟/AX5 JDC 仅限 12M HLOS 大分区 |
 | x86 N100 | Intel N100，4×i226-V 2.5G，8G+128G | ImmortalWrt 24.10 | Nikki + OpenClash（Smart 内核预置）+ SSRPlus（内置 mosdns 内核）+ HomeProxy + PassWall + daed 六擎 | 70+ 用户 / 大流量；电源键连按 3 次或 LuCI「一键升级」页可恢复出厂 |
 | TP-Link XDR6088 | MT7986 四核，双 2.5G 口 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus 双擎 | 测试机，手动编译 |
 | 红米 AX6（魔改 1G 运存） | IPQ8071A 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎 | 测试机，手动编译 |
@@ -19,9 +19,9 @@
 
 ## ✨ 通用功能
 
-- 🛡️ **远程维护**：cloudflared（LuCI 图形面板，填 token 即用）、WireGuard、ZeroTier、ttyd 终端、DDNS
+- 🛡️ **远程维护**：ZeroTier、WireGuard 双保险、ttyd 终端、DDNS
 - 🔄 **一键升级**：LuCI「系统 → 一键升级」，自动备份配置、按机型匹配镜像、校验后刷机（镜像经国内镜像加速下载，失败自动切直连）；x86 N100 同页可恢复出厂，电源键连按 3 次也可触发
-- 🌐 **DNS**：MT7981 与 x86 的 SSRPlus 内置 mosdns 内核（无独立界面，SSRPlus 内部调用），DNS 解析方式可选 MOSDNS，配合 IPv6 流量代理双栈分流
+- 🌐 **DNS**：MT7981、IPQ6000 与 x86 的 SSRPlus 内置 mosdns 内核（无独立界面，SSRPlus 内部调用），DNS 解析方式可选 MOSDNS，配合 IPv6 流量代理双栈分流
 - 🎨 **界面**：Argon 主题 + 完整中文
 - 🧰 **基础**：自动重启、UPnP、Samba4（部分机型）、USB 网卡/无线网卡驱动（x86）
 
