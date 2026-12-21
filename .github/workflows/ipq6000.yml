@@ -153,6 +153,7 @@ jobs:
           FIRMWARE_DATE=$(date +%Y-%m-%d)
           # 修正：固件命名完美对齐红米 Redmi-IPQ6000 生产力标记
           for f in *; do mv "$f" "Redmi-IPQ6000-${FIRMWARE_DATE}-${f}"; done
+          ls -lh
           
       - name: 11. Generate release tag
         if: success()
