@@ -21,7 +21,7 @@
 
 - 🛡️ **远程维护**：cloudflared（LuCI 图形面板，填 token 即用）、WireGuard、ZeroTier、ttyd 终端、DDNS
 - 🔄 **一键升级**：LuCI「系统 → 一键升级」，自动备份配置、按机型匹配镜像、校验后刷机（镜像经国内镜像加速下载，失败自动切直连）；x86 N100 同页可恢复出厂，电源键连按 3 次也可触发
-- 🌐 **DNS**：SSRPlus 内置 mosdns 内核（无独立界面，SSRPlus 内部调用），DNS 解析方式可选 MOSDNS，配合 IPv6 流量代理双栈分流
+- 🌐 **DNS**：MT7981 与 x86 的 SSRPlus 内置 mosdns 内核（无独立界面，SSRPlus 内部调用），DNS 解析方式可选 MOSDNS，配合 IPv6 流量代理双栈分流
 - 🎨 **界面**：Argon 主题 + 完整中文
 - 🧰 **基础**：自动重启、UPnP、Samba4（部分机型）、USB 网卡/无线网卡驱动（x86）
 
