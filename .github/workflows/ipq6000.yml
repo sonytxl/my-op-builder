@@ -114,6 +114,9 @@ jobs:
           echo "CONFIG_PACKAGE_kmod-sched-core=y" >> .config
 
           make defconfig
+          echo "=== 设备核对 ==="
+          grep "CONFIG_TARGET_DEVICE_.*=y" .config
+          for d in jdcloud_re-ss-01 qihoo_360v6 redmi_ax5 redmi_ax5-jdcloud; do grep -q "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_${d}=y" .config || { echo "缺设备 $d，停止"; exit 1; }; done
           cp .config ../$CONFIG_NAME-build
 
       - name: 7. Download packages
@@ -166,10 +169,10 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 IPQ6000三机型 闭源满血三擎版 (${{ env.release_date }})"
+          name: "🚀 IPQ6000四机型 闭源满血三擎版 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
-            ## 🚀 IPQ6000 三机型固件: 京东云亚瑟 AX1800PRO / 360V6 / 红米 AX5 JDC（每月2号自动云更新）
+            ## 🚀 IPQ6000 四机型固件: 京东云亚瑟 AX1800PRO / 360V6 / 红米 AX5 / 红米 AX5 JDC（每月2号自动云更新）
             - ⚠️ **亚瑟/AX5 JDC 仅限 12M HLOS 大分区 GPT 机器, 6M 原厂分区勿刷**
             - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
             - **硬核底座**: Linux 6.18 内核 + 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
