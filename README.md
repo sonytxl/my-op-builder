@@ -1,6 +1,6 @@
 # 🚀 Ecom Gateway 固件工厂
 
-多机型 OpenWrt / ImmortalWrt 云端编译固件，闭源 WiFi 驱动与硬件加速优先，集成代理、远程维护与一键升级。每月 2 号自动编译更新，也可手动触发。
+多机型 OpenWrt / ImmortalWrt 云端编译固件，闭源 WiFi 驱动与硬件加速优先，集成代理、远程维护与一键升级。主力机型每月 2 号自动编译更新，其余机型手动触发。
 
 [![最新固件下载](https://img.shields.io/badge/🚀_下载-Releases-2ea44f?style=for-the-badge&logo=github)](https://github.com/sonytxl/my-op-builder/releases)
 [![编译状态](https://img.shields.io/badge/⚙️_编译-Actions-0969da?style=for-the-badge&logo=github)](https://github.com/sonytxl/my-op-builder/actions)
@@ -10,13 +10,12 @@
 | 机型 | 芯片 | 源码 | 代理插件 | 定位 |
 |---|---|---|---|---|
 | MT7981（XR30 / RAX3000M / 360T7 等） | MT7981 双核 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus 双擎 | ≤30 台设备办公室 |
-| TP-Link XDR6088 | MT7986 四核，双 2.5G 口 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus 双擎 | 2.5G 内网 / 50 人级 |
-| 红米 AX6（魔改 1G 运存） | IPQ8071A 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎 | 50+ 用户 |
-| x86 N100 | Intel N100，4×2.5G | 官方 OpenWrt v24.10.6（与官方 opkg 源对齐） | Nikki + SSRPlus + HomeProxy + PassWall | 70+ 用户 / 大流量 |
-| 京东云亚瑟 RE-SS-01 | IPQ6000 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | 同 IPQ 家族方案 | 维护中 |
-| 360v6 | IPQ6000 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | 同 IPQ 家族方案 | 维护中 |
+| TP-Link XDR6088 | MT7986 四核，双 2.5G 口 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus 双擎 | 测试机，手动编译 |
+| 红米 AX6（魔改 1G 运存） | IPQ8071A 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎 | 测试机，手动编译 |
+| x86 N100 | Intel N100，4×i226-V 2.5G，8G+128G | ImmortalWrt 24.10 | Nikki + OpenClash（Smart 内核预置）+ SSRPlus + HomeProxy + PassWall + daed 六擎 | 70+ 用户 / 大流量 |
+| IPQ6000 三机型：京东云亚瑟 AX1800PRO / 360V6 / 红米 AX5 JDC（魔改 1G 运存） | IPQ6000 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎（mihomo 共用一份） | 50–70 台设备；亚瑟/AX5 仅限 12M HLOS 大分区 |
 
-> MTK 闭源源码下 daed（eBPF）会与闭源驱动冲突，MT7981 / MT7986 不带 daed；只有高通 AX6 带 daed，x86 官方源版也不带。同一时间只开一个代理插件。
+> MTK 闭源源码下 daed（eBPF）会与闭源驱动冲突，MT7981 / MT7986 不带 daed；高通与 x86 带 daed。同一时间只开一个代理插件。主力机型为 MT7981 与 IPQ6000，每月自动编译；AX6 / XDR6088 为测试机，手动编译。
 
 ## ✨ 通用功能
 
@@ -29,7 +28,7 @@
 
 | 项目 | 默认值 |
 |---|---|
-| 后台 IP | `192.168.61.1`（x86 N100 为 `192.168.51.1`） |
+| 后台 IP | 高通 `192.168.61.1` / MTK `192.168.51.1` / x86 N100 `192.168.81.1` |
 | 后台密码 | 无，首次登录后自行设置 |
 | Wi-Fi | `Ecom-WiFi` / `password`，国家 CN，5G 信道 149 / HE80（仅首次开机自动应用，之后手动改动不会被覆盖） |
 | 主机名 / 时区 | `Ecom-Gateway` / Asia/Shanghai |
