@@ -41,6 +41,7 @@ uci commit system
 cat > /etc/init.d/ecom-wifi <<'EOS'
 #!/bin/sh /etc/rc.common
 START=99
+start() { boot; }
 boot() {
     [ -f /etc/ecom-wifi-done ] && return
     (
