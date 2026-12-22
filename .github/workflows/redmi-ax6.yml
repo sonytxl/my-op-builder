@@ -169,9 +169,9 @@ jobs:
             - 自动定时重启，TTYD网页终端，DDNS满血版 wget-ssl，UPnP高并发端口映射
             
             🧩 **内嵌核心军火库**:
-            - ✈️ **跨境三擎**: daed (eBPF) + Nikki (Mihomo) + SSRPlus (Xray+Mihomo 全功能); 含 Cloudflare 隧道 (LuCI) + 一键升级/备份 (LuCI 入口)
+            - ✈ **跨境三擎**: Nikki + daed + SSRPlus (mihomo 共用, SSRPlus 内置 mosdns 内核); 一键升级/备份 (LuCI 入口)
             - 📦 **128M 闪存说明**: 已砍 OpenClash/PassWall; GeoIP/GeoSite 编译时预置一份 daed/Nikki 共用, 请勿开启 geo 自动更新; 三个代理同时只开一个
-            - 🛡️ **内网守卫**: Cloudflare Zero Trust 隧道 + 一键升级/备份 (终端 ecom-update, 镜像加速)
+        
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
             - 🎨 **视觉交互**: 现代科技暗黑 Argon 主题 + 100% 汉化对齐
             
