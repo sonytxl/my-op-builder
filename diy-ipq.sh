@@ -46,11 +46,12 @@ boot() {
     [ -f /etc/ecom-wifi-done ] && return
     (
         i=0
-        while [ $i -lt 30 ]; do
+        while [ $i -lt 90 ]; do
             n=$(uci show wireless 2>/dev/null | grep -c "=wifi-device")
             [ "$n" -ge 2 ] && break
             i=$((i+1)); sleep 2
         done
+        [ "$n" -ge 2 ] || exit 0
         for iface in $(uci show wireless | grep "=wifi-iface" | cut -d'.' -f2 | cut -d'=' -f1); do
             uci set wireless.${iface}.ssid='Ecom-WiFi'
             uci set wireless.${iface}.encryption='psk2'
@@ -66,6 +67,9 @@ boot() {
         done
         uci commit wireless
         wifi reload
+        j=0
+        while [ $j -lt 12 ] && ! iw dev 2>/dev/null | grep -q Ecom-WiFi; do sleep 5; wifi reload; j=$((j+1)); done
+        iw dev 2>/dev/null | grep -q Ecom-WiFi || exit 0
         touch /etc/ecom-wifi-done
     ) &
 }
@@ -86,7 +90,7 @@ if [ -n "$HP_JS" ]; then
   sed -i -E 's/hosts ?= ?data\[2\]\?\.hosts/hosts=data[2]/'  "$HP_JS"
   echo "HomeProxy getIPHints 补丁已打: $HP_JS"
 fi
-
+    
 # 默认中文界面 (2026-12-18)
 mkdir -p package/base-files/files/etc/uci-defaults
 cat > package/base-files/files/etc/uci-defaults/97-lang-zh <<'EOS'
