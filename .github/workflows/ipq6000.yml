@@ -65,8 +65,8 @@ jobs:
           echo "src-git helloworld https://github.com/fw876/helloworld.git;dev" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
-          git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
+          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede package/feeds/packages/dae package/feeds/packages/daed package/feeds/luci/luci-app-daed package/feeds/helloworld/luci-app-daed
+          git clone --depth 1 -b main https://github.com/kenzok8/openwrt-daede.git package/daede # kenzok8/openwrt-daede latest main, daed 2026.12.15, clang23 eBPF invalid variable-offset fix
           
       - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐)
         run: |
