@@ -131,3 +131,86 @@ LUA
 cat > package/base-files/files/usr/lib/lua/luci/view/ecom/update.htm <<'HTM'
 <%+header%><h2>一键升级/备份</h2><p>自动备份配置后从 GitHub 拉取最新固件升级（镜像加速）。</p><a class="btn cbi-button-action" href="<%=luci.dispatcher.build_url('admin/system/ecom_update_run')%>">开始升级</a><%+footer%>
 HTM
+# ===== ecom-update 进度版（覆盖上方旧版：查最新版→下载进度→校验→刷机，状态写 /tmp/ecom-update.status 供 LuCI 轮询）=====
+mkdir -p package/base-files/files/usr/bin package/base-files/files/usr/lib/lua/luci/controller package/base-files/files/usr/lib/lua/luci/view/ecom
+cat << "EOF2" > package/base-files/files/usr/bin/ecom-update
+#!/bin/sh
+PATTERN='ax6.*sysupgrade'
+STATUS=/tmp/ecom-update.status
+MODE="$1"
+VER=""
+st() { printf '%s|%s|%s|%s\n' "$1" "$2" "$VER" "$3" > "$STATUS.tmp"; mv "$STATUS.tmp" "$STATUS"; echo "[$1 $2%] $3"; }
+fail() { st error 0 "$1"; exit 1; }
+mkdir /tmp/ecom-update.lock 2>/dev/null || { echo "升级/检查正在进行中"; exit 1; }
+trap 'rm -rf /tmp/ecom-update.lock' EXIT
+st check 5 "正在查询最新版本..."
+curl -sL --connect-timeout 15 "https://api.github.com/repos/sonytxl/my-op-builder/releases?per_page=30" -o /tmp/ecom-releases.json || fail "查询最新版本失败（网络）"
+set -- $(awk -v pat="$PATTERN" '/"tag_name":/ {gsub(/[\",]/,"",$2); tag=$2} /"size":/ {gsub(/,/,"",$2); size=$2} /"browser_download_url":/ {gsub(/"/,"",$2); if (tolower($2) ~ pat) {print tag, size, $2; exit}}' /tmp/ecom-releases.json)
+[ -n "$3" ] || fail "未找到匹配本机型的最新固件"
+VER="$1"; TOTAL="$2"; URL="$3"; NAME=$(basename "$URL")
+if [ "$MODE" = "check" ]; then st checked 0 "最新版本 $VER：$NAME（$((TOTAL/1048576)) MB），点开始升级刷机"; exit 0; fi
+st backup 10 "最新版本 $VER，正在备份配置..."
+sysupgrade -b "/root/backup-$(date +%Y%m%d).tar.gz" >/dev/null 2>&1
+dl() {
+  rm -f /tmp/fw.bin
+  curl -L --connect-timeout 15 -o /tmp/fw.bin "$1" &
+  pid=$!
+  while kill -0 $pid 2>/dev/null; do
+    sz=$(stat -c%s /tmp/fw.bin 2>/dev/null || echo 0)
+    pct=10; [ "$TOTAL" -gt 0 ] 2>/dev/null && pct=$((10 + sz * 70 / TOTAL))
+    [ $pct -gt 80 ] && pct=80
+    st download $pct "正在下载 $NAME（$((sz/1048576))/$((TOTAL/1048576)) MB）"
+    sleep 2
+  done
+  wait $pid
+}
+st download 10 "正在下载 $NAME..."
+dl "https://gh-proxy.com/$URL" || dl "$URL" || fail "下载失败"
+[ -s /tmp/fw.bin ] || fail "下载文件为空"
+st verify 85 "下载完成，正在校验固件..."
+sha256sum /tmp/fw.bin
+sysupgrade -T /tmp/fw.bin || fail "校验失败：镜像与本机型不匹配，已中止"
+st flash 95 "校验通过，正在刷机，请勿断电，设备将自动重启..."
+sync; sleep 2
+sysupgrade -v /tmp/fw.bin
+fail "刷机命令未执行成功"
+EOF2
+chmod +x package/base-files/files/usr/bin/ecom-update
+cat > package/base-files/files/usr/lib/lua/luci/controller/ecom.lua <<'LUA'
+module("luci.controller.ecom", package.seeall)
+function index()
+  entry({"admin","system","ecom_update"}, template("ecom/update"), "一键升级", 90)
+  entry({"admin","system","ecom_update_run"}, call("run_update")).leaf=true
+  entry({"admin","system","ecom_update_check"}, call("check_update")).leaf=true
+  entry({"admin","system","ecom_update_status"}, call("status")).leaf=true
+end
+function run_update()
+  luci.sys.call("/usr/bin/ecom-update >/tmp/ecom-update.log 2>&1 &")
+  luci.http.redirect(luci.dispatcher.build_url("admin/system/ecom_update"))
+end
+function check_update()
+  luci.sys.call("/usr/bin/ecom-update check >/tmp/ecom-update.log 2>&1 &")
+  luci.http.redirect(luci.dispatcher.build_url("admin/system/ecom_update"))
+end
+function status()
+  local f=io.open("/tmp/ecom-update.status","r")
+  local s=f and f:read("*a") or "idle|0||尚未检查，先点检查最新版本"
+  if f then f:close() end
+  luci.http.prepare_content("text/plain; charset=utf-8")
+  luci.http.write(s)
+end
+LUA
+cat > package/base-files/files/usr/lib/lua/luci/view/ecom/update.htm <<'HTM'
+<%+header%>
+<h2>一键升级</h2>
+<p>先检查最新版本，再开始升级；下载、校验、刷机进度实时显示，刷机时请勿断电。</p>
+<p><a class="btn" href="<%=luci.dispatcher.build_url('admin/system/ecom_update_check')%>">检查最新版本</a>
+<a class="btn cbi-button-action" href="<%=luci.dispatcher.build_url('admin/system/ecom_update_run')%>" onclick="return confirm('确认下载并刷入最新固件？')">开始升级</a></p>
+<div style="border:1px solid #ccc;height:22px;max-width:640px"><div id="ecom-bar" style="background:#2a7;height:100%;width:0%"></div></div>
+<p id="ecom-status">正在读取状态…</p>
+<script>
+function ecomPoll(){var x=new XMLHttpRequest();x.open('GET','<%=luci.dispatcher.build_url("admin/system/ecom_update_status")%>',true);x.onreadystatechange=function(){if(x.readyState==4&&x.status==200){var p=x.responseText.split('|');var pct=parseInt(p[1])||0;document.getElementById('ecom-bar').style.width=pct+'%';document.getElementById('ecom-status').textContent='阶段：'+p[0]+' 进度：'+pct+'%'+(p[2]?' 版本：'+p[2]:'')+' '+(p[3]||'');}};x.send();}
+ecomPoll();setInterval(ecomPoll,2000);
+</script>
+<%+footer%>
+HTM
