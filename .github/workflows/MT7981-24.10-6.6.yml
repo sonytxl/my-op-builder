@@ -160,7 +160,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 MTK 7981 满血双擎版 6.6内核 (${{ env.release_date }})"
+          name: "🚀 MTK 7981 满血三擎版 6.6内核 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
             ## 🚀 MTK 7981 纯净专属固件 (Padavanonly 6.6分支)
@@ -175,10 +175,9 @@ jobs:
             - 自动重启，终端，ddns，upnp
             
             📦 **包含核心插件 (告别历史包袱)**:
-            - ✈️ **科学双擎**: HomeProxy (Sing-box 主力) + SSRPlus (Xray+Mihomo 全功能); 同时只开一个, 默认自启。含 Cloudflare Zero Trust 隧道 (LuCI) + 一键升级/备份 (LuCI 入口)
+            - ✈️ **科学三擎**: HomeProxy (Sing-box) + SSRPlus (Xray+Mihomo, 内置 mosdns 内核) + Nikki (mihomo 共用); 同时只开一个。一键升级/备份 (LuCI 入口)
             - 📍 **上游钉版**: padavanonly fcb499d (2026-10-28 验证版), geo 数据预置共用不运行时下载
             - 🌍 **异地组网**: WireGuard, ZeroTier
-            - 🛡️ **内网穿透**: Cloudflare Zero Trust (原生图形化面板)
             - 🎨 **界面美化**: Argon 主题 + 完美中文支持
             
             ⚙️ **系统默认信息**:
