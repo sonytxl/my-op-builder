@@ -1,3 +1,4 @@
+# 简介: MT7986/XDR6088 编译; Go 工具链统一最新版 1.27.5 (sbwml/packages_lang_golang 27.x)
 name: Build OP for MT7986(24.10-6.6)(XDR6088)
 
 on:
@@ -65,6 +66,9 @@ jobs:
           echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
           echo "src-git helloworld https://github.com/fw876/helloworld.git;dev" >> feeds.conf.default
           ./scripts/feeds update -a
+          # Go 1.27.5 (unified latest): sbwml/packages_lang_golang 27.x
+          rm -rf feeds/packages/lang/golang
+          git clone --depth 1 -b 27.x https://github.com/sbwml/packages_lang_golang feeds/packages/lang/golang
           ./scripts/feeds install -a
           rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
           git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
