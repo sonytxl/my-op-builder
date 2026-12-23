@@ -36,6 +36,14 @@ rm -f /etc/uci-defaults/99-zz-ecom-gateway-setup
 exit 0
 EOF
 
+# fix ipq6000 #11: overview.ut gained statusUI = ui;, router-tool 003 patch context stale
+ROUTER_TOOL_PATCH="package/emortal/luci-app-router-tool/patches/003-align-overview-port-traffic-counters.patch"
+OVERVIEW_UT=$(find feeds/luci -path "*admin_status/overview.ut" 2>/dev/null | head -n 1)
+if [ -f "$ROUTER_TOOL_PATCH" ] && [ -n "$OVERVIEW_UT" ] && grep -q "statusUI = ui;" "$OVERVIEW_UT" && ! grep -q "statusUI = ui;" "$ROUTER_TOOL_PATCH"; then
+sed -i "s/@@ -62,7 +62,7 @@/@@ -62,8 +62,8 @@/" "$ROUTER_TOOL_PATCH"
+perl -0pi -e "s/(L\.require\('ui'\)\.then\(function\(ui\) \{\n)/\$1 statusUI = ui;\n/" "$ROUTER_TOOL_PATCH"
+echo "router-tool 003 patch adapted for statusUI"
+fi
 # ecom-wifi compile-time direct write to base-files; rc.d/S99 auto-triggers on first boot (no uci-defaults runtime generation)
 mkdir -p package/base-files/files/etc/init.d package/base-files/files/etc/rc.d
 
