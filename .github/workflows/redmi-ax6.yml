@@ -1,3 +1,4 @@
+# 简介: Redmi AX6 编译; Go 工具链统一最新版 1.27.5 (sbwml/packages_lang_golang 27.x)
 name: Build OP for redmi-ax6
 
 on:
