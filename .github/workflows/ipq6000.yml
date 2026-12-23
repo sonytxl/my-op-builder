@@ -16,7 +16,6 @@ env:
   UPSTREAM_COMMIT: "8207f64cbc57d12b11f78ddb5cd1ddac863f5b1a" # 2026-12-16 验证版
   CONFIG_NAME: ipq6000.config
   FIRMWARE_NAME: ipq6000
-
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -26,7 +25,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: 2. Free Disk Space, Init Env & Pre-install eBPF Toolchain
-        timeout-minutes: 20
+        timeout-minutes: 35
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
@@ -39,8 +38,8 @@ jobs:
           sudo swapon /mnt/swapfile
           
           sudo npm install -g pnpm
-          sudo timeout 300 apt-get update
-          sudo timeout 900 apt-get install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang-18 cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm-18 ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
+          sudo timeout 300 apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30
+          sudo timeout 1800 apt-get install -y --no-install-recommends -o Acquire::Retries=5 -o Acquire::http::Timeout=30 ccache autoconf automake autopoint binutils bison build-essential bzip2 clang-18 cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm-18 ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
 
       - name: 3. Clone Correct OpenWrt source code
         run: |
