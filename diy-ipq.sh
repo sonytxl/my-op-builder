@@ -45,13 +45,16 @@ start() { boot; }
 boot() {
     [ -f /etc/ecom-wifi-done ] && return
     (
+    # first boot: let QCA radio/hostapd settle, then full wifi restart below
+    sleep 45
         i=0
         while [ $i -lt 90 ]; do
             n=$(uci show wireless 2>/dev/null | grep -c "=wifi-device")
             [ "$n" -ge 2 ] && break
             i=$((i+1)); sleep 2
         done
-        [ "$n" -ge 2 ] || exit 0
+        if [ "$n" -eq 0 ]; then wifi config 2>/dev/null; sleep 5; n=$(uci show wireless 2>/dev/null | grep -c "=wifi-device"); fi
+    [ "$n" -ge 1 ] || exit 0
         for iface in $(uci show wireless | grep "=wifi-iface" | cut -d'.' -f2 | cut -d'=' -f1); do
             uci set wireless.${iface}.ssid='Ecom-WiFi'
             uci set wireless.${iface}.encryption='psk2'
@@ -66,11 +69,16 @@ boot() {
             if [ "$band" = "2g" ]; then uci set wireless.${radio}.channel='6'; uci set wireless.${radio}.htmode='HE40'; fi
         done
         uci commit wireless
-        wifi reload
-        j=0
-        while [ $j -lt 12 ] && ! iw dev 2>/dev/null | grep -q Ecom-WiFi; do sleep 5; wifi reload; j=$((j+1)); done
-        iw dev 2>/dev/null | grep -q Ecom-WiFi || exit 0
-        touch /etc/ecom-wifi-done
+    j=0
+    while [ $j -lt 3 ]; do
+      wifi down 2>/dev/null; sleep 3; wifi up 2>/dev/null
+      k=0
+      while [ $k -lt 6 ]; do iw dev 2>/dev/null | grep -qi "ssid Ecom-Wifi" && break; sleep 5; k=$((k+1)); done
+      iw dev 2>/dev/null | grep -qi "ssid Ecom-Wifi" && break
+      j=$((j+1)); sleep 10
+    done
+    iw dev 2>/dev/null | grep -qi "ssid Ecom-Wifi" || exit 0
+    touch /etc/ecom-wifi-done
     ) &
 }
 EOS
@@ -109,7 +117,7 @@ cat << "EOF2" > package/base-files/files/usr/bin/ecom-update
 #!/bin/sh
 REPO="sonytxl/my-op-builder"
 sysupgrade -b /root/backup-$(date +%Y%m%d).tar.gz
-url=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep browser_download_url | grep -i "ax6.*sysupgrade" | head -1 | cut -d'"' -f4)
+url=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep browser_download_url | grep -i "$(cat /tmp/sysinfo/board_name 2>/dev/null | tr "," "_").*sysupgrade" | head -1 | cut -d'"' -f4)
 [ -z "$url" ] && { echo "未找到 AX6 固件"; exit 1; }
 curl -L -o /tmp/fw.bin "https://gh-proxy.com/$url" || curl -L -o /tmp/fw.bin "$url" || exit 1
 sysupgrade -T /tmp/fw.bin || { echo "镜像校验失败"; exit 1; }
@@ -135,7 +143,9 @@ HTM
 mkdir -p package/base-files/files/usr/bin package/base-files/files/usr/lib/lua/luci/controller package/base-files/files/usr/lib/lua/luci/view/ecom
 cat << "EOF2" > package/base-files/files/usr/bin/ecom-update
 #!/bin/sh
-PATTERN='ax6.*sysupgrade'
+BOARD=$(cat /tmp/sysinfo/board_name 2>/dev/null | tr "," "_")
+[ -n "$BOARD" ] || { echo board_name missing; exit 1; }
+PATTERN="${BOARD}.*sysupgrade"
 STATUS=/tmp/ecom-update.status
 MODE="$1"
 VER=""
