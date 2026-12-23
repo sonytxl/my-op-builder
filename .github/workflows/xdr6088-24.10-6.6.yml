@@ -75,7 +75,7 @@ jobs:
           rm -rf feeds/packages/lang/golang/.git
           ./scripts/feeds install -a
           rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
-          git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
+          echo daede已移除-6088改HomeProxy-SSRPlusMosDNS-Nikki-一键升级进度版
           
       - name: 8. ✨ Generate the .config file
         run: |
@@ -83,7 +83,7 @@ jobs:
           cd immortalwrt
           
           cp ../$CONFIG_NAME .config
-          ../diy-mtk.sh
+          ../diy-mtk.sh && grep -q ecom-update.status package/base-files/files/usr/bin/ecom-update && echo 一键升级进度版已注入-6088
           
           cat <<EOF >> .config
           CONFIG_KERNEL_DEBUG_INFO=y
@@ -95,8 +95,8 @@ jobs:
           CONFIG_BPF_TOOLCHAIN_HOST=y
           CONFIG_KERNEL_XDP_SOCKETS=y
           CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
-          CONFIG_PACKAGE_luci-app-daede=y
-          CONFIG_PACKAGE_daed=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_MosDNS=y
+          CONFIG_PACKAGE_mosdns=y
           EOF
           mkdir -p files/etc/nikki/run
           ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
