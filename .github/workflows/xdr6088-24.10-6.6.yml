@@ -51,6 +51,9 @@ jobs:
           key: ${{ runner.os }}-openwrt-dl-mt7986-6.6-${{ hashFiles('**/feeds.conf.default') }}
           restore-keys: |
             ${{ runner.os }}-openwrt-dl-mt7986-6.6-
+      - name: 5a. Clean go-mod-cache
+        run: chmod -R u+w immortalwrt/dl/go-mod-cache 2>/dev/null; rm -rf immortalwrt/dl/go-mod-cache
+            
 
       - name: 6. ⚡ Setup ccache (保卫核心编译碎片)
         uses: actions/cache@v6
