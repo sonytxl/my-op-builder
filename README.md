@@ -43,3 +43,5 @@
 - 本仓库为个人自用固件工厂，固件按自有设备与客户场景调校，不保证适配所有同名机型的硬件版本。
 - 闭源驱动与硬件加速只加速直连转发；代理流量由 CPU 计算，插件选型已按各机型 CPU 余量配好。
 - 刷机有风险，升级前确认镜像与机型一致（sysupgrade 校验会拦截错机型镜像）。
+> **Go 工具链: 全平台统一最新版 1.27.5**。MT7981、MT7986 (XDR6088)、IPQ6000、Redmi AX6、x86/N100 五条编译 workflow 均在 `feeds update -a` 后、`feeds install -a` 前, 以 sbwml/packages_lang_golang 27.x (固定提交 f6dc3b9) 替换 `feeds/packages/lang/golang`, 并 grep 校验 `GO_VERSION_MAJOR_MINOR:=1.27` 与 `GO_VERSION_PATCH:=5`。各 workflow 文件顶部简介亦注明 Go 1.27.5。
+
