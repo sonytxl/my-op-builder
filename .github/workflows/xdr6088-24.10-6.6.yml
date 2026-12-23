@@ -68,7 +68,11 @@ jobs:
           ./scripts/feeds update -a
           # Go 1.27.5 (unified latest): sbwml/packages_lang_golang 27.x
           rm -rf feeds/packages/lang/golang
-          git clone --depth 1 -b 27.x https://github.com/sbwml/packages_lang_golang feeds/packages/lang/golang
+          git clone -b 27.x https://github.com/sbwml/packages_lang_golang feeds/packages/lang/golang
+          git -C feeds/packages/lang/golang checkout -q f6dc3b9
+          grep -q 'GO_VERSION_MAJOR_MINOR:=1.27' feeds/packages/lang/golang/golang/Makefile
+          grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang/Makefile
+          rm -rf feeds/packages/lang/golang/.git
           ./scripts/feeds install -a
           rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede
           git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
