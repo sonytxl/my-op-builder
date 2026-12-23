@@ -23,7 +23,7 @@ sed -i 's/192.168.1.1/192.168.61.1/g' package/base-files/files/bin/config_genera
 echo "🛠️ 正在写入底层硬件配置脚本 (Hostname, Timezone, WiFi)..."
 mkdir -p package/base-files/files/etc/uci-defaults
 
-# 写入合并版的 99-zz-ecom-gateway-setup 脚本
+# 写入仅主机名/时区的 99-zz-ecom-gateway-setup 脚本
 cat << "EOF" > package/base-files/files/etc/uci-defaults/99-zz-ecom-gateway-setup
 #!/bin/sh
 
@@ -32,13 +32,19 @@ uci set system.@system[0].hostname='Ecom-Gateway'
 uci set system.@system[0].timezone='CST-8'
 uci set system.@system[0].zonename='Asia/Shanghai'
 uci commit system
+rm -f /etc/uci-defaults/99-zz-ecom-gateway-setup
+exit 0
+EOF
+
+# ecom-wifi compile-time direct write to base-files; rc.d/S99 auto-triggers on first boot (no uci-defaults runtime generation)
+mkdir -p package/base-files/files/etc/init.d package/base-files/files/etc/rc.d
 
 # [B] WiFi 不能在这里直接改 (2026-12-19 AX6 #11 实刷验证):
 # boot(START=10) 里 wifi config -> kmodloader -> uci-defaults, 但 ath11k/NSS
 # 无线驱动加载晚, uci-defaults 执行时 wireless 还没有 radio 段, 改了个空,
-# 随后 hotplug 生成 auto/HE160 默认配置。改装一个 START=99 的一次性服务,
-# 等 radio 段生成后再套用, 套用完自删。
-cat > /etc/init.d/ecom-wifi <<'EOS'
+# 随后 hotplug 生成 auto/HE160 默认配置。编译时直接写入 START=99 的一次性服务 (base-files/etc/init.d + rc.d/S99 链接),
+# 等 radio 段生成后再套用, 套用完写 done 标记。
+cat > package/base-files/files/etc/init.d/ecom-wifi <<'EOS'
 #!/bin/sh /etc/rc.common
 START=99
 start() { boot; }
@@ -82,13 +88,8 @@ boot() {
     ) &
 }
 EOS
-chmod +x /etc/init.d/ecom-wifi
-/etc/init.d/ecom-wifi enable
-
-# [C] 功成身退，自杀销毁（保证只在刚刷机初次开机时执行一次，绝不内耗）
-rm -f /etc/uci-defaults/99-zz-ecom-gateway-setup
-exit 0
-EOF
+chmod +x package/base-files/files/etc/init.d/ecom-wifi
+ln -sf ../init.d/ecom-wifi package/base-files/files/etc/rc.d/S99ecom-wifi
 
 echo "✅ 前置 DIY 底层注入圆满完成！"
 
