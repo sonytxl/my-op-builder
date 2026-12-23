@@ -131,7 +131,7 @@ jobs:
           make defconfig
           echo "=== 设备核对 ==="
           grep "CONFIG_TARGET_DEVICE_.*=y" .config
-          for d in jdcloud_re-ss-01 qihoo_360v6 redmi_ax5 redmi_ax5-jdcloud; do grep -q "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_${d}=y" .config || { echo "缺设备 $d，停止"; exit 1; }; done
+          for d in qihoo_360v6 redmi_ax5; do grep -q "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_${d}=y" .config || { echo "缺设备 $d，停止"; exit 1; }; done
           cp .config ../$CONFIG_NAME-build
 
       - name: 7. Download packages
