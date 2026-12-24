@@ -10,9 +10,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - run: |
-          gh api repos/sonytxl/my-op-builder/actions/jobs/159416615007/logs > lite.log || true
+          gh api --allow-escape-sequences repos/sonytxl/my-op-builder/actions/jobs/159416615007/logs > lite.log
           wc -l lite.log
+          grep -a -n -i -E 'error:|fatal error|undefined reference|collect2|Error [0-9]+$' lite.log > err.txt || true
           echo ===ERRORS===
-          grep -n -i -E 'error:|fatal error|undefined reference|collect2|Error [0-9]+$|make.*\*\*\*' lite.log | tail -n 120 | cut -c1-350
+          tail -n 120 err.txt
           echo ===TAIL===
-          tail -n 250 lite.log | cut -c1-350
+          tail -n 250 lite.log
