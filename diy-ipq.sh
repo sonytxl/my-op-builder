@@ -1,5 +1,4 @@
-#!/bin/bash
-echo "🚀 开始执行 qualcomm IPQ50xx/60XX/80xx 纯净量产版编译前置任务..."
+#!/bin/bashecho "🚀 开始执行 qualcomm IPQ50xx/60XX/80xx 纯净量产版编译前置任务..."
 
 # =====================================================================
 # 🔧 修正 1：编译核心参数注入区（集权管理）
@@ -38,7 +37,7 @@ EOF
 
 # fix ipq6000 #11: overview.ut gained statusUI = ui;, router-tool 003 patch context stale
 ROUTER_TOOL_PATCH="package/emortal/luci-app-router-tool/patches/003-align-overview-port-traffic-counters.patch"
-OVERVIEW_UT=$(find feeds/luci -path "*admin_status/overview.ut" 2>/dev/null | head -n 1)
+OVERVIEW_UT=$(find feeds/luci -path "*admin_status/index.ut" 2>/dev/null | head -n 1)
 if [ -f "$ROUTER_TOOL_PATCH" ] && [ -n "$OVERVIEW_UT" ] && grep -q "statusUI = ui;" "$OVERVIEW_UT" && ! grep -q "statusUI = ui;" "$ROUTER_TOOL_PATCH"; then
 sed -i "s/@@ -62,7 +62,7 @@/@@ -62,8 +62,8 @@/" "$ROUTER_TOOL_PATCH"
 perl -0pi -e "s/(L\.require\('ui'\)\.then\(function\(ui\) \{\n)/\$1 statusUI = ui;\n/" "$ROUTER_TOOL_PATCH"
