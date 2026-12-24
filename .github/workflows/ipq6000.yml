@@ -151,8 +151,8 @@ jobs:
           echo -e "$(nproc) thread compile"
           make -j$(nproc) || {
             echo "多线程编译失败，正在使用单线程生成详细日志..."
-            timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
-            exit 1
+            make -j1 V=s 2>&1 | tee compile_error.log
+            exit ${PIPESTATUS[0]}
           }
 
       - name: 9. Upload build logs on failure
