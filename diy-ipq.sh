@@ -1,5 +1,9 @@
 #!/bin/bash
 echo "🚀 开始执行 qualcomm IPQ50xx/60XX/80xx 纯净量产版编译前置任务..."
+# fix ipq6000 #16 / lite #5: router-tool 003 patch Hunk FAILED, drop it
+rm -f package/emortal/luci-app-router-tool/patches/003*.patch
+
+
 
 # =====================================================================
 # 🔧 修正 1：编译核心参数注入区（集权管理）
