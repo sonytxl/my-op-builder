@@ -124,6 +124,10 @@ chmod +x package/base-files/files/etc/uci-defaults/97-lang-zh
 
 # 三擎默认不自启, 需要时 LuCI 手动启动 (2026-12-19 省内存)
 mkdir -p package/base-files/files/etc/uci-defaults
+# fix ipq6000 #17 / lite #6: router-tool 004 patch Hunk #4 FAILED, drop 004+005
+rm -f package/emortal/luci-app-router-tool/patches/004*.patch package/emortal/luci-app-router-tool/patches/005*.patch
+
+
 
 mkdir -p package/base-files/files/usr/bin
 cat << "EOF2" > package/base-files/files/usr/bin/ecom-update
