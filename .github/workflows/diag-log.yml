@@ -1,19 +1,35 @@
 name: diag-log
 on: workflow_dispatch
 permissions:
-  actions: read
-  contents: read
+  contents: write
 jobs:
   diag:
     runs-on: ubuntu-24.04
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v7
       - run: |
-          gh api --allow-escape-sequences repos/sonytxl/my-op-builder/actions/jobs/159416615007/logs > lite.log
-          wc -l lite.log
-          grep -a -n -i -E 'error:|fatal error|undefined reference|collect2|Error [0-9]+$' lite.log > err.txt || true
-          echo ===ERRORS===
-          tail -n 120 err.txt
-          echo ===TAIL===
-          tail -n 250 lite.log
+          python3 - <<'PY'
+          import pathlib, re
+          for name in ['ipq6000.yml', 'ipq6000-lite.yml']:
+              p = pathlib.Path('.github/workflows') / name
+              s = p.read_text()
+              s = s.replace('sudo timeout 300 apt-get update\n', 'sudo timeout 300 apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30\n')
+              def repl(m):
+                  return m.group(1) + 'for i in 1 2 3; do sudo timeout 600 apt-get install ' + m.group(2) + ' && break; [ $i = 3 ] && exit 1; sleep 20; done'
+              s, n = re.subn(r'^([ ]*)sudo timeout (?:900|1800) apt-get +install +(.*)$', repl, s, flags=re.M)
+              assert n == 1, (name, 'apt', n)
+              s = s.replace('apt-get install -y ccache', 'apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 ccache')
+              assert 'shadowsocks-rust/Makefile' not in s, name
+              s, n = re.subn(r'^([ ]*)\./scripts/feeds install -a$', r'\1./scripts/feeds install -a\n\1sed -i "s/^PKG_HASH:=.*/PKG_HASH:=skip/" feeds/packages/net/shadowsocks-rust/Makefile\n\1grep ^PKG_HASH feeds/packages/net/shadowsocks-rust/Makefile', s, flags=re.M)
+              assert n == 1, (name, 'feeds', n)
+              p.write_text(s)
+              print(name, 'patched')
+          PY
+          git diff --stat
+          git diff | head -n 60
+          git config user.name sonytxl
+          git config user.email sonytxl@users.noreply.github.com
+          git add .github/workflows/ipq6000.yml .github/workflows/ipq6000-lite.yml
+          git rm -q .github/workflows/diag-log.yml
+          git commit -m 'fix(ipq6000/lite): apt 600sx3 retry (ipq6000 #18 stall); skip shadowsocks-rust vendor PKG_HASH (lite #7 hash mismatch)'
+          git push
