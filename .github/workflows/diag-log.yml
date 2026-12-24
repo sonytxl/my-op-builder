@@ -1,0 +1,17 @@
+name: diag-log
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: tail compile_error.log
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51519711393 -R sonytxl/my-op-builder -n OpenWrt_compile_error_log -D out
+          gh run download 51519765217 -R sonytxl/my-op-builder -n OpenWrt_compile_error_log -D out2
+          find out out2 -type f -exec ls -l {} \;
+          for f in $(find out out2 -type f); do echo "===== $f tail ====="; tail -n 200 "$f"; echo "===== $f grep ====="; grep -n -i -E 'error:|error |failed|killed|panic|cannot|undefined|no space|checksum|mismatch|Error 1|Error 2' "$f" | tail -n 100 || true; done
