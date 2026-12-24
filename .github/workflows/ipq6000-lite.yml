@@ -41,7 +41,7 @@ jobs:
           
           sudo npm install -g pnpm
           sudo timeout 300 apt-get update
-          set +e; for i in 1 2 3; do           sudo timeout 600 apt-get  install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang-18 cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm-18 ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
+          set +e; for i in 1 2 3; do           sudo timeout 600 apt-get  install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang-18 cmake cpio curl device-tree-compiler flex gawk gettext  git gperf help2man intltool  libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm-18 ninja-build   patch pkgconf python3  python3-pyelftools python3-setuptools  rsync squashfs-tools  swig texinfo uglifyjs  unzip wget  xxd zlib1g-dev libzstd-dev zstd
           [ $? = 0 ] && break; [ $i = 3 ] && exit 1; sleep 20; done; set -e
 
       - name: 3. Clone Correct OpenWrt source code
@@ -65,8 +65,8 @@ jobs:
       - name: 5. Load Feeds (含 Nikki) & Clone kenzok8 openwrt-daede
         run: |          
           cd immortalwrt
-          echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
-          echo "src-git helloworld https://github.com/fw876/helloworld.git;dev" >> feeds.conf.default
+          printf '%s\n' 'src-git packages https://github.com/immortalwrt/packages.git^dbd6a3adaf41ffd69cfb17f7427e10d5efd60e48' 'src-git luci https://github.com/immortalwrt/luci.git^b014e845e02764842b309435002adaea60263940' 'src-git routing https://github.com/VIKINGYFY/routing.git^47047b160635faa7592786dea52dc5f10a9c3498' 'src-git telephony https://github.com/VIKINGYFY/telephony.git^d4acbe7fd8daa13aac70a886a67bed4a4434fad8' 'src-git video https://github.com/openwrt/video.git^dcc17f1e849233246aac8f3233e0a2e04213f993' 'src-git pon_drivers https://github.com/pbs05/openwrt-pon-drivers.git^bea1486fc63c4ad4c381fb179848b64b1a64e04b' 'src-git pon_userspace https://github.com/pbs05/openwrt-pon-userspace.git^c5c145a5dd551d78ae6384627b3257d3809ffdff' 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git^2f47af550bc2562f103b4966f494e456b0e0b931' 'src-git helloworld https://github.com/fw876/helloworld.git^adda7dd8d9bce4b9800db35998d91fcdce52d6ea' > feeds.conf.default # feeds pinned to 2026-12-23 ipq6000 #9 success
+          true # helloworld pinned above
           ./scripts/feeds update -a
           # Go 1.27.5: replace immortalwrt golang (1.23.x) with sbwml packages_lang_golang 27.x (f6dc3b9)
           rm -rf feeds/packages/lang/golang
@@ -76,9 +76,9 @@ jobs:
           grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang/Makefile
           rm -rf feeds/packages/lang/golang/.git
           ./scripts/feeds install -a
-          sed -i s/^PKG_HASH:=.*/PKG_HASH:=skip/ feeds/packages/net/shadowsocks-rust/Makefile
+          sed -i s/^PKG_HASH:=.*/PKG_HASH:=477a525e9b11d4c90ded6629552548d00a32675ec6f6f18ee45c98447e54b5f3/ feeds/helloworld/shadowsocks-rust/Makefile
           rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede package/feeds/packages/dae package/feeds/packages/daed package/feeds/luci/luci-app-daed package/feeds/helloworld/luci-app-daed package/feeds/*/dae package/feeds/*/daed package/feeds/*/luci-app-daed package/feeds/*/luci-app-daede
-          git clone --depth 1 -b main https://github.com/kenzok8/openwrt-daede.git package/daede # kenzok8/openwrt-daede latest main, daed 2026.12.15, clang23 eBPF invalid variable-offset fix
+          git clone https://github.com/kenzok8/openwrt-daede.git package/daede && git -C package/daede checkout -q 75fa363da809c3b6b74a02f8a2d1abca2d4758c3 # kenzok8/openwrt-daede latest main, daed 2026.12.15, clang23 eBPF invalid variable-offset fix
           
       - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐)
         run: |
