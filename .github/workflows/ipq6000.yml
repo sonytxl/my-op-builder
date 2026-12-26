@@ -3,9 +3,9 @@ name: Build OP for ipq6000
 
 on:
   workflow_dispatch:
-  schedule:
+  # schedule:
     # 对应北京时间每月 2 号凌晨 00:00 (UTC 时间 1 号 16:00)
-    - cron: '0 20 1 * *'
+    # - cron: '0 20 1 * *'
 
 permissions:
   contents: write
