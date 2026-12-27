@@ -1,6 +1,6 @@
 # 🚀 Ecom Gateway 固件工厂
 
-多机型 OpenWrt / ImmortalWrt 云端编译固件，闭源 WiFi 驱动与硬件加速优先，集成代理、远程维护与一键升级。主力机型每月 2 号自动编译更新，其余机型手动触发。
+多机型 OpenWrt / ImmortalWrt 云端编译固件，闭源 WiFi 驱动与硬件加速优先，集成代理、远程维护与一键升级。MT7981 每月 2 号自动编译更新；IPQ6000 大硬盘版为最小壳子（无代理插件），手动触发。
 
 [![最新固件下载](https://img.shields.io/badge/🚀_下载-Releases-2ea44f?style=for-the-badge&logo=github)](https://github.com/sonytxl/my-op-builder/releases)
 [![编译状态](https://img.shields.io/badge/⚙️_编译-Actions-0969da?style=for-the-badge&logo=github)](https://github.com/sonytxl/my-op-builder/actions)
@@ -10,19 +10,19 @@
 | 机型 | 芯片 | 源码 | 代理插件 | 定位 |
 |---|---|---|---|---|
 | MT7981（XR30 / RAX3000M / 360T7 等） | MT7981 双核 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus + Nikki 三擎（SSRPlus 内置 mosdns 内核，mihomo 共用） | ≤30 台设备办公室 |
-| IPQ6000 大硬盘版：京东云亚瑟 AX1800PRO / 红米 AX5 JDC（魔改 1G 运存） | IPQ6000 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎（mihomo 共用，SSRPlus 内置 mosdns 内核） | 50–70 台设备；亚瑟/AX5 JDC 仅限 12M HLOS 大分区 ；带 SMB（Samba4）|
+| IPQ6000 大硬盘版：京东云亚瑟 AX1800PRO / 红米 AX5 JDC（魔改 1G 运存） | IPQ6000 四核 | VIKINGYFY ImmortalWrt main 分支，闭源 WiFi + NSS 全功能 | 无代理插件（最小壳子，无大鹅/SSRPlus/Nikki） | 50~70 台设备；亚瑟/AX5 JDC 12M HLOS 大分区；带 SMB (Samba4)/ZeroTier/WireGuard/ttyd/DDNS/UPnP/WOL；手动编译 |
 | IPQ6000 精简版：360V6 / 红米 AX5 | IPQ6000 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎（mihomo 共用，SSRPlus 内置 mosdns 内核） | 50-70 台设备；无 SMB（不带 Samba4） |
 | x86 N100 | Intel N100，4×i226-V 2.5G，8G+128G | ImmortalWrt 24.10 | Nikki + OpenClash（Smart 内核预置）+ SSRPlus（内置 mosdns 内核）+ HomeProxy + PassWall + daed 六擎 | 70+ 用户 / 大流量；电源键连按 3 次或 LuCI「一键升级」页可恢复出厂 |
 | TP-Link XDR6088 | MT7986 四核，双 2.5G 口 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus 双擎 | 测试机，手动编译 |
 | 红米 AX6（魔改 1G 运存） | IPQ8071A 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎 | 测试机，手动编译 |
 
-> MTK 闭源源码下 daed（eBPF）会与闭源驱动冲突，MT7981 / MT7986 不带 daed；高通与 x86 带 daed。同一时间只开一个代理插件。主力机型为 MT7981 与 IPQ6000，每月自动编译；AX6 / XDR6088 为测试机，手动编译。
+> MTK 闭源源码下 daed（eBPF）会与闭源驱动冲突，MT7981 / MT7986 不带 daed；高通 AX6 与 x86 带 daed；IPQ6000 大硬盘版为最小壳子，不带代理插件。同一时间只开一个代理插件。MT7981 每月自动编译，IPQ6000 大硬盘版手动编译；AX6 / XDR6088 为测试机，手动编译。
 
 ## ✨ 通用功能
 
 - 🛡️ **远程维护**：ZeroTier、WireGuard 双保险、ttyd 终端、DDNS
 - 🔄 **一键升级**：LuCI「系统 → 一键升级」，自动备份配置、按机型匹配镜像、校验后刷机（镜像经国内镜像加速下载，失败自动切直连）；x86 N100 同页可恢复出厂，电源键连按 3 次也可触发
-- 🌐 **DNS**：MT7981、IPQ6000 与 x86 的 SSRPlus 内置 mosdns 内核（无独立界面，SSRPlus 内部调用），DNS 解析方式可选 MOSDNS，配合 IPv6 流量代理双栈分流
+- 🌐 **DNS**：MT7981、IPQ6000 精简版与 x86 的 SSRPlus（IPQ6000 大硬盘版最小壳子无代理插件） 内置 mosdns 内核（无独立界面，SSRPlus 内部调用），DNS 解析方式可选 MOSDNS，配合 IPv6 流量代理双栈分流
 - 🎨 **界面**：Argon 主题 + 完整中文
 - 🧰 **基础**：自动重启、UPnP、Samba4（部分机型）、USB 网卡/无线网卡驱动（x86）
 
@@ -44,5 +44,5 @@
 - 本仓库为个人自用固件工厂，固件按自有设备与客户场景调校，不保证适配所有同名机型的硬件版本。
 - 闭源驱动与硬件加速只加速直连转发；代理流量由 CPU 计算，插件选型已按各机型 CPU 余量配好。
 - 刷机有风险，升级前确认镜像与机型一致（sysupgrade 校验会拦截错机型镜像）。
-> **Go 工具链: 全平台统一最新版 1.27.5**。MT7981、MT7986 (XDR6088)、IPQ6000、Redmi AX6、x86/N100 五条编译 workflow 均在 `feeds update -a` 后、`feeds install -a` 前, 以 sbwml/packages_lang_golang 27.x (固定提交 f6dc3b9) 替换 `feeds/packages/lang/golang`, 并 grep 校验 `GO_VERSION_MAJOR_MINOR:=1.27` 与 `GO_VERSION_PATCH:=5`。各 workflow 文件顶部简介亦注明 Go 1.27.5。
+> **Go 工具链: 全平台统一最新版 1.27.5**。MT7981、MT7986 (XDR6088)、Redmi AX6、x86/N100 四条编译 workflow（IPQ6000 大硬盘版最小壳子无代理插件，不替换 Go 工具链） 均在 `feeds update -a` 后、`feeds install -a` 前, 以 sbwml/packages_lang_golang 27.x (固定提交 f6dc3b9) 替换 `feeds/packages/lang/golang`, 并 grep 校验 `GO_VERSION_MAJOR_MINOR:=1.27` 与 `GO_VERSION_PATCH:=5`。各 workflow 文件顶部简介亦注明 Go 1.27.5。
 

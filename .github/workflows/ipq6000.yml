@@ -1,4 +1,3 @@
-# 简介: IPQ6000 编译; Go 工具链统一最新版 1.27.5 (sbwml/packages_lang_golang 27.x)
 name: Build OP for ipq6000
 
 on:
@@ -12,8 +11,8 @@ permissions:
 
 env:
   OPENWRT_SOURCE: https://github.com/VIKINGYFY/immortalwrt
-  OPENWRT_BRANCH: "owrt"
-  UPSTREAM_COMMIT: "8207f64cbc57d12b11f78ddb5cd1ddac863f5b1a" # 2026-12-16 验证版
+  OPENWRT_BRANCH: "main"
+  UPSTREAM_COMMIT: "f9b0ce7650fdcc7f4793256a3ae43c1132e2bc49" # VIKINGYFY main 分支 (2026-12-27 锁定)
   CONFIG_NAME: ipq6000.config
   FIRMWARE_NAME: ipq6000
 jobs:
@@ -24,7 +23,7 @@ jobs:
       - name: 1. Checkout
         uses: actions/checkout@v7
 
-      - name: 2. Free Disk Space, Init Env & Pre-install eBPF Toolchain
+      - name: 2. Free Disk Space & Init Env
         timeout-minutes: 35
         env:
           DEBIAN_FRONTEND: noninteractive
@@ -39,7 +38,7 @@ jobs:
           
           sudo npm install -g pnpm
           sudo timeout 300 apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30
-          set +e; for i in 1 2 3; do sudo timeout 600 apt-get install -y --no-install-recommends -o Acquire::Retries=5 -o Acquire::http::Timeout=30 ccache autoconf automake autopoint binutils bison build-essential bzip2 clang-18 cmake cpio curl device-tree-compiler flex gawk gettext  git gperf help2man intltool  libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm-18 ninja-build   patch pkgconf python3  python3-pyelftools python3-setuptools  rsync squashfs-tools  swig texinfo uglifyjs  unzip wget  xxd zlib1g-dev libzstd-dev zstd
+          set +e; for i in 1 2 3; do sudo timeout 600 apt-get install -y --no-install-recommends -o Acquire::Retries=5 -o Acquire::http::Timeout=30 ccache autoconf automake autopoint binutils bison build-essential bzip2 cmake cpio curl device-tree-compiler flex gawk gettext  git gperf help2man intltool  libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool ninja-build   patch pkgconf python3  python3-pyelftools python3-setuptools  rsync squashfs-tools  swig texinfo uglifyjs  unzip wget  xxd zlib1g-dev libzstd-dev zstd
           [ $? = 0 ] && break; [ $i = 3 ] && exit 1; sleep 20; done; set -e
 
       - name: 3. Clone Correct OpenWrt source code
@@ -56,27 +55,14 @@ jobs:
         with:
           path: ${{ github.workspace }}/immortalwrt/.ccache
           # 修正：把键值牢牢锁定在 IPQ807x 战神家族，白嫖更纯净的高通硬件加速中间件
-          key: ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-${{ steps.cache-week.outputs.week }}
+          key: ${{ runner.os }}-openwrt-ipq807x-main-ccache-${{ steps.cache-week.outputs.week }}
           restore-keys: |
-            ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-
-
-      - name: 5. Load Feeds (含 Nikki) & Clone kenzok8 openwrt-daede
+            ${{ runner.os }}-openwrt-ipq807x-main-ccache-
+      - name: 5. Update & Install feeds (main 自带 feeds.conf.default)
         run: |
           cd immortalwrt
-          printf '%s\n' 'src-git packages https://github.com/immortalwrt/packages.git^dbd6a3adaf41ffd69cfb17f7427e10d5efd60e48' 'src-git luci https://github.com/immortalwrt/luci.git^b014e845e02764842b309435002adaea60263940' 'src-git routing https://github.com/VIKINGYFY/routing.git^47047b160635faa7592786dea52dc5f10a9c3498' 'src-git telephony https://github.com/VIKINGYFY/telephony.git^d4acbe7fd8daa13aac70a886a67bed4a4434fad8' 'src-git video https://github.com/openwrt/video.git^dcc17f1e849233246aac8f3233e0a2e04213f993' 'src-git pon_drivers https://github.com/pbs05/openwrt-pon-drivers.git^bea1486fc63c4ad4c381fb179848b64b1a64e04b' 'src-git pon_userspace https://github.com/pbs05/openwrt-pon-userspace.git^c5c145a5dd551d78ae6384627b3257d3809ffdff' 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git^2f47af550bc2562f103b4966f494e456b0e0b931' 'src-git helloworld https://github.com/fw876/helloworld.git^adda7dd8d9bce4b9800db35998d91fcdce52d6ea' > feeds.conf.default # feeds pinned to 2026-12-23 ipq6000 #9 success
-          true # helloworld pinned above
           ./scripts/feeds update -a
-          # Go 1.27.5: replace immortalwrt golang (1.23.x) with sbwml packages_lang_golang 27.x (f6dc3b9)
-          rm -rf feeds/packages/lang/golang
-          git clone -b 27.x https://github.com/sbwml/packages_lang_golang.git feeds/packages/lang/golang
-          git -C feeds/packages/lang/golang checkout -q f6dc3b9
-          grep -q 'GO_VERSION_MAJOR_MINOR:=1.27' feeds/packages/lang/golang/golang/Makefile
-          grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang/Makefile
-          rm -rf feeds/packages/lang/golang/.git
           ./scripts/feeds install -a
-          sed -i s/^PKG_HASH:=.*/PKG_HASH:=477a525e9b11d4c90ded6629552548d00a32675ec6f6f18ee45c98447e54b5f3/ feeds/helloworld/shadowsocks-rust/Makefile
-          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede package/feeds/packages/dae package/feeds/packages/daed package/feeds/luci/luci-app-daed package/feeds/helloworld/luci-app-daed package/feeds/*/dae package/feeds/*/daed package/feeds/*/luci-app-daed package/feeds/*/luci-app-daede
-          git clone https://github.com/kenzok8/openwrt-daede.git package/daede && git -C package/daede checkout -q 75fa363da809c3b6b74a02f8a2d1abca2d4758c3 # kenzok8/openwrt-daede latest main, daed 2026.12.15, clang23 eBPF invalid variable-offset fix
           
       - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐)
         run: |
@@ -87,48 +73,15 @@ jobs:
           cd immortalwrt
           cp ../$CONFIG_NAME .config
 
-          # 亚瑟/AX5 JDC 为 12M HLOS 大分区 GPT, 内核上限 6144k -> 12288k (daed BTF 内核 7.67M)
-          sed -i 's/KERNEL_SIZE := 6144k/KERNEL_SIZE := 12288k/g' target/linux/qualcommax/image/ipq60xx.mk
-          grep -n "KERNEL_SIZE" target/linux/qualcommax/image/ipq60xx.mk | head
-          
-          # daede / eBPF / BTF 内核依赖硬要求 (原 ax6-d 注入, 合并后搬到 ax6)
-          cat <<EOF >> .config
-          CONFIG_KERNEL_DEBUG_INFO=y
-          CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
-          CONFIG_KERNEL_DEBUG_INFO_BTF=y
-          CONFIG_KERNEL_CGROUPS=y
-          CONFIG_KERNEL_CGROUP_BPF=y
-          CONFIG_KERNEL_BPF_EVENTS=y
-          CONFIG_DEVEL=y
-          CONFIG_BPF_TOOLCHAIN_HOST=y
-          CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"
-          CONFIG_KERNEL_XDP_SOCKETS=y
-          CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
-          CONFIG_PACKAGE_luci-app-daede=y
-          CONFIG_PACKAGE_daed=y
-          EOF
+          # 亚瑟/AX5 JDC 为 12M HLOS 大分区 GPT, 内核上限 6144k -> 12288k (文件不存在则跳过)
+          if [ -f target/linux/qualcommax/image/ipq60xx.mk ]; then sed -i 's/KERNEL_SIZE := 6144k/KERNEL_SIZE := 12288k/g' target/linux/qualcommax/image/ipq60xx.mk; grep -n "KERNEL_SIZE" target/linux/qualcommax/image/ipq60xx.mk | head; else echo "ipq60xx.mk 不存在, 跳过 KERNEL_SIZE 调整"; fi
 
           # 执行外部预置脚本
           ../diy-ipq.sh
 
-          # Nikki geo 共用: 软链到 v2ray 预置数据, 不运行时下载 (128M 闪存 overlay 余量小)
-          mkdir -p files/etc/nikki/run
-          ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
-          ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.dat
 
-          sed -i "/^# CONFIG_DEVEL is not set/d; /^# CONFIG_BPF_TOOLCHAIN_HOST is not set/d; /^CONFIG_BPF_TOOLCHAIN_PREBUILT=y/d; /^CONFIG_BPF_TOOLCHAIN_BUILD=y/d; /^# CONFIG_USE_LLVM_HOST is not set/d" .config
-          test -x /usr/lib/llvm-18/bin/clang && /usr/lib/llvm-18/bin/clang --version | head -1
           make defconfig
-          grep -q "^CONFIG_USE_LLVM_HOST=y" .config
-          grep -q "^CONFIG_BPF_TOOLCHAIN_HOST_PATH=\"/usr/lib/llvm-18\"" .config
-          grep -E "^CONFIG_(DEVEL|USE_LLVM_HOST|BPF_TOOLCHAIN_HOST)" .config
 
-          # ip-full 替换 mini 版, 确保 eBPF 路由表挂载成功 (原 ax6-d 修正)
-          sed -i 's/CONFIG_PACKAGE_ip-tiny=y/# CONFIG_PACKAGE_ip-tiny is not set/g' .config
-          sed -i 's/CONFIG_PACKAGE_ip-full=m/CONFIG_PACKAGE_ip-full=y/g' .config
-          echo "CONFIG_PACKAGE_ip-full=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-tun=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-sched-core=y" >> .config
 
           make defconfig
           echo "=== 设备核对 ==="
@@ -171,7 +124,7 @@ jobs:
           find immortalwrt/bin/targets/ -type f \( -name "*.bin" -o -name "*.img" -o -name "*.ubi" \) -exec cp {} ./firmware_release/ \;
           cd firmware_release
           FIRMWARE_DATE=$(date +%Y-%m-%d)
-          # 修正：固件命名完美对齐IPQ6000 四机型标记
+          # 修正：固件命名完美对齐 IPQ6000 两台标记
           for f in *; do mv "$f" "IPQ6000-${FIRMWARE_DATE}-${f}"; done
           ls -lh
           
@@ -186,22 +139,21 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 IPQ6000四机型 闭源满血三擎版 (${{ env.release_date }})"
+          name: "🚀 IPQ6000大硬盘版 最小壳子 VIKINGYFY main NSS全功能 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
-            ## 🚀 IPQ6000 四机型固件: 京东云亚瑟 AX1800PRO / 360V6 / 红米 AX5 / 红米 AX5 JDC（每月2号自动云更新）
+            ## 🚀 IPQ6000 大硬盘版最小壳子固件: 京东云亚瑟 AX1800PRO / 红米 AX5 JDC 两台 (手动编译)
             - ⚠️ **亚瑟/AX5 JDC 仅限 12M HLOS 大分区 GPT 机器, 6M 原厂分区勿刷**
-            - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
-            - **硬核底座**: Linux 6.18 内核 + 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
+            - **源码物料**: `VIKINGYFY/immortalwrt` (main 分支, NSS 全功能, 锁定 f9b0ce7)
+            - **硬核底座**: VIKINGYFY main NSS 全功能 + 闭源高通原厂 Wi-Fi 驱动, qcn9074 关闭
             
             🚀 **开箱即用自动化**:
-            - 自动定时重启，TTYD网页终端，DDNS满血版 wget-ssl，UPnP高并发端口映射
+            - 自动定时重启、TTYD 网页终端、DDNS、UPnP、Samba4 文件共享、网络唤醒 WOL、内存释放
             
-            🧩 **内嵌核心军火库**:
-            - ✈ **跨境三擎**: Nikki + daed + SSRPlus (mihomo 共用, SSRPlus 内置 mosdns 内核); 一键升级/备份 (LuCI 入口)
-            - 📦 **128M 闪存说明**: 已砍 OpenClash/PassWall; GeoIP/GeoSite 编译时预置一份 daed/Nikki 共用, 请勿开启 geo 自动更新; 三个代理同时只开一个
+            🧩 **最小壳子插件**:
         
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
+            - 🚫 **无代理插件**: 最小壳子版, 不含大鹅 daede / SSRPlus / Nikki / mosdns / cloudflared
             - 🎨 **视觉交互**: 现代科技暗黑 Argon 主题 + 100% 汉化对齐
             
             ⚙️ **默认基建配线**:
