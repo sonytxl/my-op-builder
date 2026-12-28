@@ -63,9 +63,10 @@ jobs:
           git clone --depth=1 -b 27.x https://github.com/sbwml/packages_lang_golang feeds/packages/lang/golang
           (cd feeds/packages/lang/golang && git rev-parse --short HEAD)
           # 大鹅 daed: kenzok8/openwrt-daede 最新 (与 AX6 同作者同源, 不锁版)
-          rm -rf package/luci-app-daede
-          git clone --depth=1 https://github.com/kenzok8/openwrt-daede.git package/luci-app-daede
-          (cd package/luci-app-daede && echo "daede @ $(git rev-parse --short HEAD) $(git log -1 --format=%cs)")
+          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede package/feeds/packages/dae package/feeds/packages/daed package/feeds/luci/luci-app-daed package/feeds/luci/luci-app-daede package/feeds/kenzo/dae package/feeds/kenzo/daed package/feeds/kenzo/luci-app-daed package/feeds/kenzo/luci-app-daede package/feeds/small/dae package/feeds/small/daed package/feeds/small/luci-app-daed package/feeds/small/luci-app-daede
+          rm -rf package/daede
+          git clone --depth=1 https://github.com/kenzok8/openwrt-daede.git package/daede
+          (cd package/daede && echo "daede @ $(git rev-parse --short HEAD) $(git log -1 --format=%cs)")
 
       - name: 5. Load Custom Config (大硬盘版为底改 lite) & DIY
         run: |
@@ -152,27 +153,40 @@ jobs:
           done
           sed -i '/^# CONFIG_DEVEL is not set/d' .config
           sed -i '/^# CONFIG_BPF_TOOLCHAIN_HOST_PATH is not set/d' .config
+          sed -i -E '/^# CONFIG_KERNEL_(DEBUG_INFO|DEBUG_INFO_BTF|CGROUPS|CGROUP_BPF|BPF_EVENTS|XDP_SOCKETS) is not set/d' .config
+          cat >> .config <<'DAEDE_EOF'
+          CONFIG_KERNEL_DEBUG_INFO=y
+          CONFIG_KERNEL_DEBUG_INFO_BTF=y
+          CONFIG_KERNEL_CGROUPS=y
+          CONFIG_KERNEL_CGROUP_BPF=y
+          CONFIG_KERNEL_BPF_EVENTS=y
+          CONFIG_KERNEL_XDP_SOCKETS=y
+          CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
+          CONFIG_BPF_TOOLCHAIN_HOST=y
+          DAEDE_EOF
+          make defconfig
           make defconfig
           echo "===== defconfig 门禁 ====="
           check() { label="$1"; echo "[gate] $label"; shift; "$@" || { echo "[gate FAIL] $label"; exit 1; }; }
           check_not() { label="$1"; echo "[gate] $label"; shift; ! "$@" || { echo "[gate FAIL] $label"; exit 1; }; }
-          check "1/17 TARGET_DEVICE" grep -E '^CONFIG_TARGET_DEVICE.*=y' .config || true
-          check "2/17 qihoo_360v6=y" grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_qihoo_360v6=y' .config
-          check "3/17 redmi_ax5=y" grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5=y' .config
-          check_not "4/17 jdcloud_re-ss-01=off" grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y' .config
-          check_not "5/17 redmi_ax5-jdcloud=off" grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5-jdcloud=y' .config
-          check "6/17 luci-app-daede=y" grep -qx 'CONFIG_PACKAGE_luci-app-daede=y' .config
-          check "7/17 daed=y" grep -qx 'CONFIG_PACKAGE_daed=y' .config
-          check "8/17 CONFIG_DEVEL=y" grep -qx 'CONFIG_DEVEL=y' .config
-          check "9/17 BPF_TOOLCHAIN=/usr/lib/llvm-18" grep -q '^CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' .config
-          check "10/17 CONFIG_USE_LLVM_HOST=y" grep -qx 'CONFIG_USE_LLVM_HOST=y' .config
-          check "11/17 libffi=y" grep -qx 'CONFIG_PACKAGE_libffi=y' .config
-          check_not "12/17 forbidden-pkgs=off" grep -qE '^CONFIG_PACKAGE_(luci-app-samba4|samba4-server|luci-app-ssr-plus|luci-app-nikki|luci-app-homeproxy|nikki|mihomo|sing-box)=y' .config
-          check "13/17 zerotier=y" grep -qx 'CONFIG_PACKAGE_zerotier=y' .config
-          check "14/17 luci-app-ttyd=y" grep -qx 'CONFIG_PACKAGE_luci-app-ttyd=y' .config
-          check "15/17 luci-theme-argon=y" grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
-          check "16/17 luci-compat=y" grep -qx 'CONFIG_PACKAGE_luci-compat=y' .config
-          check "17/17 curl=y" grep -qx 'CONFIG_PACKAGE_curl=y' .config
+          check "1/18 TARGET_DEVICE" grep -E '^CONFIG_TARGET_DEVICE.*=y' .config || true
+          check "2/18 qihoo_360v6=y" grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_qihoo_360v6=y' .config
+          check "3/18 redmi_ax5=y" grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5=y' .config
+          check_not "4/18 jdcloud_re-ss-01=off" grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y' .config
+          check_not "5/18 redmi_ax5-jdcloud=off" grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5-jdcloud=y' .config
+          check "6/18 luci-app-daede=y" grep -qx 'CONFIG_PACKAGE_luci-app-daede=y' .config
+          check "7/18 daed=y" grep -qx 'CONFIG_PACKAGE_daed=y' .config
+          check "8/18 CONFIG_DEVEL=y" grep -qx 'CONFIG_DEVEL=y' .config
+          check "9/18 BPF_TOOLCHAIN=/usr/lib/llvm-18" grep -q '^CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' .config
+          check "10/18 CONFIG_USE_LLVM_HOST=y" grep -qx 'CONFIG_USE_LLVM_HOST=y' .config
+          check "11/18 libffi=y" grep -qx 'CONFIG_PACKAGE_libffi=y' .config
+          check_not "12/18 forbidden-pkgs=off" grep -qE '^CONFIG_PACKAGE_(luci-app-samba4|samba4-server|luci-app-ssr-plus|luci-app-nikki|luci-app-homeproxy|nikki|mihomo|sing-box)=y' .config
+          check "13/18 zerotier=y" grep -qx 'CONFIG_PACKAGE_zerotier=y' .config
+          check "14/18 luci-app-ttyd=y" grep -qx 'CONFIG_PACKAGE_luci-app-ttyd=y' .config
+          check "15/18 luci-theme-argon=y" grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
+          check "16/18 luci-compat=y" grep -qx 'CONFIG_PACKAGE_luci-compat=y' .config
+          check "17/18 curl=y" grep -qx 'CONFIG_PACKAGE_curl=y' .config
+          check "18/18 CONFIG_KERNEL_XDP_SOCKETS=y" grep -qx 'CONFIG_KERNEL_XDP_SOCKETS=y' .config
           echo "门禁通过: 360V6+AX5 / daed / libffi / BPF工具链, 且 Samba/三代理已砍"
 
       - name: 6. Restore ccache (与大硬盘版/AX6 对齐蹭缓存)
