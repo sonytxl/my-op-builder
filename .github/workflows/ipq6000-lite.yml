@@ -154,23 +154,25 @@ jobs:
           sed -i '/^# CONFIG_BPF_TOOLCHAIN_HOST_PATH is not set/d' .config
           make defconfig
           echo "===== defconfig 门禁 ====="
-          grep -E '^CONFIG_TARGET_DEVICE.*=y' .config || true
-          grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_qihoo_360v6=y' .config
-          grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5=y' .config
-          ! grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y' .config
-          ! grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5-jdcloud=y' .config
-          grep -qx 'CONFIG_PACKAGE_luci-app-daede=y' .config
-          grep -qx 'CONFIG_PACKAGE_daed=y' .config
-          grep -qx 'CONFIG_DEVEL=y' .config
-          grep -q '^CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' .config
-          grep -qx 'CONFIG_USE_LLVM_HOST=y' .config
-          grep -qx 'CONFIG_PACKAGE_libffi=y' .config
-          ! grep -qE '^CONFIG_PACKAGE_(luci-app-samba4|samba4-server|luci-app-ssr-plus|luci-app-nikki|luci-app-homeproxy|nikki|mihomo|sing-box)=y' .config
-          grep -qx 'CONFIG_PACKAGE_zerotier=y' .config
-          grep -qx 'CONFIG_PACKAGE_luci-app-ttyd=y' .config
-          grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
-          grep -qx 'CONFIG_PACKAGE_luci-compat=y' .config
-          grep -qx 'CONFIG_PACKAGE_curl=y' .config
+          check() { label="$1"; echo "[gate] $label"; shift; "$@" || { echo "[gate FAIL] $label"; exit 1; }; }
+          check_not() { label="$1"; echo "[gate] $label"; shift; ! "$@" || { echo "[gate FAIL] $label"; exit 1; }; }
+          check "1/17 TARGET_DEVICE" grep -E '^CONFIG_TARGET_DEVICE.*=y' .config || true
+          check "2/17 qihoo_360v6=y" grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_qihoo_360v6=y' .config
+          check "3/17 redmi_ax5=y" grep -qx 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5=y' .config
+          check_not "4/17 jdcloud_re-ss-01=off" grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-ss-01=y' .config
+          check_not "5/17 redmi_ax5-jdcloud=off" grep -q 'CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5-jdcloud=y' .config
+          check "6/17 luci-app-daede=y" grep -qx 'CONFIG_PACKAGE_luci-app-daede=y' .config
+          check "7/17 daed=y" grep -qx 'CONFIG_PACKAGE_daed=y' .config
+          check "8/17 CONFIG_DEVEL=y" grep -qx 'CONFIG_DEVEL=y' .config
+          check "9/17 BPF_TOOLCHAIN=/usr/lib/llvm-18" grep -q '^CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' .config
+          check "10/17 CONFIG_USE_LLVM_HOST=y" grep -qx 'CONFIG_USE_LLVM_HOST=y' .config
+          check "11/17 libffi=y" grep -qx 'CONFIG_PACKAGE_libffi=y' .config
+          check_not "12/17 forbidden-pkgs=off" grep -qE '^CONFIG_PACKAGE_(luci-app-samba4|samba4-server|luci-app-ssr-plus|luci-app-nikki|luci-app-homeproxy|nikki|mihomo|sing-box)=y' .config
+          check "13/17 zerotier=y" grep -qx 'CONFIG_PACKAGE_zerotier=y' .config
+          check "14/17 luci-app-ttyd=y" grep -qx 'CONFIG_PACKAGE_luci-app-ttyd=y' .config
+          check "15/17 luci-theme-argon=y" grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
+          check "16/17 luci-compat=y" grep -qx 'CONFIG_PACKAGE_luci-compat=y' .config
+          check "17/17 curl=y" grep -qx 'CONFIG_PACKAGE_curl=y' .config
           echo "门禁通过: 360V6+AX5 / daed / libffi / BPF工具链, 且 Samba/三代理已砍"
 
       - name: 6. Restore ccache (与大硬盘版/AX6 对齐蹭缓存)
