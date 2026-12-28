@@ -74,8 +74,8 @@ jobs:
           rm -rf feeds/packages/lang/golang
           git clone -b 27.x https://github.com/sbwml/packages_lang_golang.git feeds/packages/lang/golang
           git -C feeds/packages/lang/golang checkout -q f6dc3b9
-          grep -q 'GO_VERSION_MAJOR_MINOR:=1.27' feeds/packages/lang/golang/Makefile
-          grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/Makefile && echo 'golang locked 1.27.5 OK'
+          grep -q 'GO_VERSION_MAJOR_MINOR:=1.27' feeds/packages/lang/golang/golang/Makefile
+          grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang/Makefile && echo 'golang locked 1.27.5 OK'
           rm -rf feeds/packages/lang/golang/.git
           ./scripts/feeds install -a
           # feeds保持最新; main核心package/libs无libffi, 仅从owrt分支补该包定义(不覆盖已有包, owrt该目录仅Makefile)
