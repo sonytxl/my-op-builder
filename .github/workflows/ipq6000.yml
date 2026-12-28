@@ -157,7 +157,7 @@ jobs:
             🧩 **正式版插件**:
         
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
-            - 🚫 **三擎代理**: SSRPlus(mosdns) + Nikki + HomeProxy，无大鹅 daede / cloudflared
+            - 🚫 **三擎代理**: SSRPlus(mosdns, GeoData/geosite, Shadowsocks Rust client) + Nikki + HomeProxy，无大鹅 daede / cloudflared
             - 🎨 **视觉交互**: 现代科技暗黑 Argon 主题 + 100% 汉化对齐
             
             ⚙️ **默认基建配线**:
