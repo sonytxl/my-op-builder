@@ -1,4 +1,6 @@
-name: Build OP for ipq6000
+# IPQ6000 大硬盘版四引擎版: SSRPlus+Nikki+HomeProxy+daed(大鹅); 同一时间只开一个代理插件
+# daed 配套对齐 ipq6000-lite.yml 编译成功整组 (dwarves/clang-18/llvm-18, daede 克隆, BPF 内核符号, Go 锁 f6dc3b9)
+name: Build OP for ipq6000 (四引擎 SSRPlus+Nikki+HomeProxy+daed)
 
 on:
   workflow_dispatch:
@@ -38,8 +40,12 @@ jobs:
           
           sudo npm install -g pnpm
           sudo timeout 300 apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=30
-          set +e; for i in 1 2 3; do sudo timeout 600 apt-get install -y --no-install-recommends -o Acquire::Retries=5 -o Acquire::http::Timeout=30 ccache autoconf automake autopoint binutils bison build-essential bzip2 cmake cpio curl device-tree-compiler flex gawk gettext  git gperf help2man intltool  libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool ninja-build   patch pkgconf python3  python3-pyelftools python3-setuptools  rsync squashfs-tools  swig texinfo uglifyjs  unzip wget  xxd zlib1g-dev libzstd-dev zstd
+          set +e; for i in 1 2 3; do sudo timeout 600 apt-get install -y --no-install-recommends -o Acquire::Retries=5 -o Acquire::http::Timeout=30 ccache autoconf automake autopoint binutils bison build-essential bzip2 cmake cpio curl device-tree-compiler flex gawk gettext  git gperf help2man intltool  clang-18 llvm-18 gcc-multilib g++-multilib libelf-dev dwarves python3-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool ninja-build   patch pkgconf python3  python3-pyelftools python3-setuptools  rsync squashfs-tools  swig texinfo uglifyjs  unzip wget  xxd zlib1g-dev libzstd-dev zstd
           [ $? = 0 ] && break; [ $i = 3 ] && exit 1; sleep 20; done; set -e
+          # daed/eBPF: clang/llc 软链对齐 lite (BPF_TOOLCHAIN_HOST_PATH=/usr/lib/llvm-18)
+          sudo ln -sf /usr/bin/clang-18 /usr/local/bin/clang
+          sudo ln -sf /usr/bin/llc-18 /usr/local/bin/llc
+          clang --version | head -1; llc --version | head -2; pahole --version || true
 
       - name: 3. Clone Correct OpenWrt source code
         run: |
@@ -55,15 +61,22 @@ jobs:
         with:
           path: ${{ github.workspace }}/immortalwrt/.ccache
           # 修正：把键值牢牢锁定在 IPQ807x 战神家族，白嫖更纯净的高通硬件加速中间件
-          key: ${{ runner.os }}-openwrt-ipq807x-main-ccache-${{ steps.cache-week.outputs.week }}
+          key: ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-${{ steps.cache-week.outputs.week }}
           restore-keys: |
-            ${{ runner.os }}-openwrt-ipq807x-main-ccache-
-      - name: 5. Update & Install feeds (main 自带 + helloworld/nikki 外加 feed，HomeProxy 在自带 luci feed)
+            ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-
+      - name: 5. Update & Install feeds (main 自带 + helloworld/nikki 外加 feed，HomeProxy 在自带 luci feed, daed 克隆 package/daede, Go 锁 1.27.5)
         run: |
           cd immortalwrt
                 echo 'src-git helloworld https://github.com/fw876/helloworld.git' >> feeds.conf.default
                 echo 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main' >> feeds.conf.default
                 ./scripts/feeds update -a
+          # Go 锁版: feeds/packages 的 golang 换成 sbwml/packages_lang_golang 27.x@f6dc3b9 (1.27.5, daed/nikki/homeproxy 共用, 对齐 lite)
+          rm -rf feeds/packages/lang/golang
+          git clone -b 27.x https://github.com/sbwml/packages_lang_golang.git feeds/packages/lang/golang
+          git -C feeds/packages/lang/golang checkout -q f6dc3b9
+          grep -q 'GO_VERSION_MAJOR_MINOR:=1.27' feeds/packages/lang/golang/Makefile
+          grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/Makefile && echo 'golang locked 1.27.5 OK'
+          rm -rf feeds/packages/lang/golang/.git
           ./scripts/feeds install -a
           # feeds保持最新; main核心package/libs无libffi, 仅从owrt分支补该包定义(不覆盖已有包, owrt该目录仅Makefile)
           if [ ! -e package/libs/libffi ]; then
@@ -71,6 +84,11 @@ jobs:
             curl -fsSL https://raw.githubusercontent.com/VIKINGYFY/immortalwrt/owrt/package/libs/libffi/Makefile -o package/libs/libffi/Makefile
           fi
           test -f package/libs/libffi/Makefile
+          # daed(大鹅): kenzok8/openwrt-daede 克隆到 package/daede, 先清 feed 同名包防冲突 (对齐 lite)
+          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede package/feeds/packages/dae package/feeds/packages/daed package/feeds/packages/luci-app-daede package/feeds/luci/applications/luci-app-daede package/feeds/*/daed package/feeds/*/luci-app-daede package/feeds/*/luci-app-daed package/daede
+          git clone --depth 1 https://github.com/kenzok8/openwrt-daede.git package/daede
+          ls package/daede
+          test -f package/daede/daed/Makefile && test -f package/daede/luci-app-daede/Makefile && echo 'daede clone OK'
           
       - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐)
         run: |
@@ -86,6 +104,34 @@ jobs:
 
           # 执行外部预置脚本
           ../diy-ipq.sh
+          # daed(大鹅) eBPF 注入: 整组对齐 ipq6000-lite.yml 成功版 (sed 清理 -> 追加 -> kcfg -> 关 ip-tiny -> KERNEL 符号)
+          sed -i -E '/^# CONFIG_PACKAGE_(luci-app-daede|daed|ip-full|kmod-tun) is not set$/d; /^CONFIG_PACKAGE_(luci-app-daede|daed|ip-full|kmod-tun)=m$/d' .config
+          sed -i -E '/^# CONFIG_(DEVEL|USE_LLVM_HOST) is not set$/d' .config
+          sed -i -E '/^CONFIG_BPF_TOOLCHAIN_HOST_PATH=/d' .config
+          cat >> .config <<'DAEDE_EOF'
+CONFIG_PACKAGE_luci-app-daede=y
+CONFIG_PACKAGE_daed=y
+CONFIG_PACKAGE_ip-full=y
+CONFIG_PACKAGE_kmod-tun=y
+CONFIG_PACKAGE_kmod-sched-core=y
+CONFIG_PACKAGE_kmod-sched-bpf=y
+CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
+CONFIG_DEVEL=y
+CONFIG_USE_LLVM_HOST=y
+CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"
+DAEDE_EOF
+          for sym in BPF_SYSCALL BPF_JIT BPF_JIT_ALWAYS_ON DEBUG_INFO_BTF DEBUG_INFO_BTF_MODULES NET_CLS_BPF NET_ACT_BPF NET_SCH_INGRESS NET_CLS_ACT CGROUP_BPF KPROBES KPROBE_EVENTS XDP_SOCKETS BPF_STREAM_PARSER LWTUNNEL_BPF; do grep -qx "CONFIG_KERNEL_${sym}=y" .config || echo "CONFIG_KERNEL_${sym}=y" >> .config; done
+          sed -i 's/^CONFIG_PACKAGE_ip-tiny=y$/# CONFIG_PACKAGE_ip-tiny is not set/' .config
+          sed -i 's/^CONFIG_PACKAGE_ip-full=m$/CONFIG_PACKAGE_ip-full=y/' .config
+          cat >> .config <<'KERNEL_EOF'
+CONFIG_KERNEL_DEBUG_INFO=y
+CONFIG_KERNEL_DEBUG_INFO_BTF=y
+CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
+CONFIG_KERNEL_CGROUPS=y
+CONFIG_KERNEL_CGROUP_BPF=y
+CONFIG_KERNEL_BPF_EVENTS=y
+CONFIG_KERNEL_XDP_SOCKETS=y
+KERNEL_EOF
 
 
           make defconfig
@@ -95,7 +141,10 @@ jobs:
           grep -qx 'CONFIG_PACKAGE_libffi=y' .config || { echo "::error::CONFIG_PACKAGE_libffi=y 缺失, 停止编译"; grep -E 'CONFIG_PACKAGE_libffi' .config || true; exit 1; }
 
           echo "=== 配置核对（只读）==="
-          grep -E 'CONFIG_PACKAGE_(python3|libffi|luci-app-ssr-plus|luci-app-nikki|luci-app-homeproxy)' .config || true          echo "=== 设备核对 ==="
+          grep -E 'CONFIG_PACKAGE_(python3|libffi|luci-app-ssr-plus|luci-app-nikki|luci-app-daede|luci-app-homeproxy)' .config || true
+          # 四引擎 + daed(大鹅) 硬门禁: 任一缺失立即停 (对齐 lite 门禁整组)
+          for item in CONFIG_PACKAGE_luci-app-ssr-plus=y CONFIG_PACKAGE_luci-app-nikki=y CONFIG_PACKAGE_luci-app-homeproxy=y CONFIG_PACKAGE_luci-app-daede=y CONFIG_PACKAGE_daed=y CONFIG_PACKAGE_ip-full=y CONFIG_PACKAGE_kmod-tun=y CONFIG_PACKAGE_kmod-sched-bpf=y CONFIG_PACKAGE_kmod-xdp-sockets-diag=y CONFIG_DEVEL=y CONFIG_USE_LLVM_HOST=y 'CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' CONFIG_KERNEL_DEBUG_INFO=y CONFIG_KERNEL_DEBUG_INFO_BTF=y CONFIG_KERNEL_CGROUPS=y CONFIG_KERNEL_CGROUP_BPF=y CONFIG_KERNEL_BPF_EVENTS=y CONFIG_KERNEL_XDP_SOCKETS=y; do grep -qx "$item" .config || { echo "::error::四引擎/daed 门禁缺失: $item"; grep -E 'CONFIG_(PACKAGE_(luci-app-(ssr-plus|nikki|homeproxy|daede)|daed|ip-full)|DEVEL|USE_LLVM_HOST|BPF_TOOLCHAIN_HOST_PATH|KERNEL_(DEBUG_INFO|CGROUPS|CGROUP_BPF|BPF_EVENTS|XDP_SOCKETS))' .config || true; exit 1; }; done
+          echo '四引擎 + daed 门禁 OK'          echo "=== 设备核对 ==="
           grep "CONFIG_TARGET_DEVICE_.*=y" .config
           for d in jdcloud_re-ss-01 redmi_ax5-jdcloud; do grep -q "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_${d}=y" .config || { echo "缺设备 $d，停止"; exit 1; }; done
           cp .config ../$CONFIG_NAME-build
@@ -117,7 +166,7 @@ jobs:
           echo -e "$(nproc) thread compile"
           make -j$(nproc) || {
             echo "多线程编译失败，正在使用单线程生成详细日志..."
-            make -j1 V=s 2>&1 | tee compile_error.log
+            timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
             exit ${PIPESTATUS[0]}
           }
 
@@ -150,10 +199,10 @@ jobs:
         if: success()
         with:
           tag_name: ${{ env.release_tag }}
-          name: "🚀 IPQ6000大硬盘版 正式版 VIKINGYFY main NSS全功能 (${{ env.release_date }})"
+          name: "🚀 IPQ6000大硬盘版 正式版四引擎 VIKINGYFY main NSS全功能 (${{ env.release_date }})"
           files: firmware_release/*
           body: |
-            ## 🚀 IPQ6000 大硬盘版正式版固件: 京东云亚瑟 AX1800PRO / 红米 AX5 JDC 两台 (手动编译)
+            ## 🚀 IPQ6000 大硬盘版正式版四引擎固件 (SSRPlus+Nikki+HomeProxy+daed): 京东云亚瑟 AX1800PRO / 红米 AX5 JDC 两台 (手动编译)
             - ⚠️ **亚瑟/AX5 JDC 仅限 12M HLOS 大分区 GPT 机器, 6M 原厂分区勿刷**
             - **源码物料**: `VIKINGYFY/immortalwrt` (main 分支, NSS 全功能, 锁定 f9b0ce7)
             - **硬核底座**: VIKINGYFY main NSS 全功能 + 闭源高通原厂 Wi-Fi 驱动, qcn9074 关闭
@@ -165,7 +214,7 @@ jobs:
             🧩 **正式版插件**:
         
             - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
-            - 🚫 **三擎代理**: SSRPlus(mosdns, GeoData/geosite) + Nikki + HomeProxy，无大鹅 daede / cloudflared
+            - 🚫 **四引擎代理**: SSRPlus(mosdns, GeoData/geosite) + Nikki + HomeProxy + daed(大鹅)，无 cloudflared；同一时间只开一个代理插件
             - 🎨 **视觉交互**: 现代科技暗黑 Argon 主题 + 100% 汉化对齐
             
             ⚙️ **默认基建配线**:
