@@ -1,6 +1,6 @@
-# 简介: IPQ6000 lite (360V6+AX5 普通版); 以大硬盘版 ipq6000.config 为底, 砍 Samba/SSRPlus/Nikki/HomeProxy, 只加大鹅 daed 测试
+# 简介: IPQ6000 lite 完整版 (360V6+AX5 普通版机型, daed+SSRPlus(mosdns+xray)+Nikki(mihomo), 无 Samba/HomeProxy); 以大硬盘版 ipq6000.config 为底, 砍 Samba/HomeProxy, 保留 daed+SSRPlus(mosdns+xray)+Nikki(mihomo) 完整版 (大鹅 daed 保留)
 # 路线同步大硬盘版 main: VIKINGYFY main 锁 f9b0ce7 + feeds 最新 + libffi 补包/门禁; daed 工具链参考 AX6 (clang-18/BPF)
-name: Build OP for ipq6000-lite (360V6+AX5)
+name: Build OP for ipq6000-lite 完整版 (360V6+AX5 daed+SSRPlus(mosdns+xray)+Nikki)
 
 on:
   workflow_dispatch:
@@ -81,7 +81,7 @@ jobs:
           chmod +x diy-ipq.sh
           cd immortalwrt && ../diy-ipq.sh
           # lite 不做大硬盘版的 KERNEL_SIZE 12M 改造, 保持普通分区默认内核大小
-          # 注入 lite 覆盖块 (与 ipq6000-lite.config 尾部同步): 只留 360V6+AX5, 砍 Samba/三代理及核心, 只加 daed
+          # 注入 lite 覆盖块 (与 ipq6000-lite.config 尾部同步): 只留 360V6+AX5, 砍 Samba/HomeProxy, 保留完整版 daed+SSRPlus(mosdns+xray)+Nikki(mihomo)
           cat >> .config <<'LITE_EOF'
           CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_qihoo_360v6=y
           CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_redmi_ax5=y
@@ -96,14 +96,46 @@ jobs:
           # CONFIG_PACKAGE_samba4-utils is not set
           # CONFIG_PACKAGE_autosamba is not set
           # CONFIG_PACKAGE_wsdd2 is not set
-          # CONFIG_PACKAGE_luci-app-ssr-plus is not set
-          # CONFIG_PACKAGE_luci-app-nikki is not set
+          CONFIG_PACKAGE_luci-app-ssr-plus=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Xray=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Mihomo=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_MosDNS=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_GeoData=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_Nftables_Transparent_Proxy=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_NONE_Client=y
+          CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_NONE_Server=y
+          # CONFIG_PACKAGE_luci-app-ssr-plus_Iptables_Transparent_Proxy is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_Ip6tables_Transparent_Proxy is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_NONE_V2RAY is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_V2ray is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_ChinaDNS_NG is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_DNS2SOCKS is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_DNS2SOCKS_RUST is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_DNS2TCP is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_DNSPROXY is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Http_Proxy is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Hysteria is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Tuic_Client is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadow_TLS is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_IPT2Socks is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Kcptun is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_NaiveProxy is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Redsocks2 is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_Simple_Obfs is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_V2ray_Plugin is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_ShadowsocksR_Libev_Client is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_ShadowsocksR_Libev_Server is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Trojan is not set
+          CONFIG_PACKAGE_geoview=y
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_Rust_Client is not set
+          # CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_Libev_Client is not set
+          CONFIG_PACKAGE_luci-app-nikki=y
           # CONFIG_PACKAGE_luci-app-homeproxy is not set
-          # CONFIG_PACKAGE_nikki is not set
-          # CONFIG_PACKAGE_mihomo is not set
-          # CONFIG_PACKAGE_mihomo-meta is not set
+          CONFIG_PACKAGE_nikki=y
+          CONFIG_PACKAGE_mihomo=y
+          CONFIG_PACKAGE_mihomo-meta=y
           # CONFIG_PACKAGE_sing-box is not set
-          # CONFIG_PACKAGE_xray-core is not set
+          CONFIG_PACKAGE_xray-core=y
           # CONFIG_PACKAGE_v2ray-core is not set
           # CONFIG_PACKAGE_shadowsocks-rust-sslocal is not set
           # CONFIG_PACKAGE_shadowsocks-rust-ssserver is not set
@@ -116,12 +148,12 @@ jobs:
           # CONFIG_PACKAGE_hysteria is not set
           # CONFIG_PACKAGE_tuic-client is not set
           # CONFIG_PACKAGE_naiveproxy is not set
-          # CONFIG_PACKAGE_mosdns is not set
-          # CONFIG_PACKAGE_chinadns-ng is not set
-          # CONFIG_PACKAGE_dns2socks is not set
+          CONFIG_PACKAGE_mosdns=y
+          CONFIG_PACKAGE_chinadns-ng=y
+          CONFIG_PACKAGE_dns2socks=y
           # CONFIG_PACKAGE_dns2tcp is not set
-          # CONFIG_PACKAGE_ipt2socks is not set
-          # CONFIG_PACKAGE_microsocks is not set
+          CONFIG_PACKAGE_ipt2socks=y
+          CONFIG_PACKAGE_microsocks=y
           # CONFIG_PACKAGE_redsocks2 is not set
           # CONFIG_PACKAGE_simple-obfs-client is not set
           # CONFIG_PACKAGE_v2ray-plugin is not set
@@ -190,14 +222,25 @@ jobs:
           check "9/18 BPF_TOOLCHAIN=/usr/lib/llvm-18" grep -q '^CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' .config
           check "10/18 CONFIG_USE_LLVM_HOST=y" grep -qx 'CONFIG_USE_LLVM_HOST=y' .config
           check "11/18 libffi=y" grep -qx 'CONFIG_PACKAGE_libffi=y' .config
-          check_not "12/18 forbidden-pkgs=off" grep -qE '^CONFIG_PACKAGE_(luci-app-samba4|samba4-server|luci-app-ssr-plus|luci-app-nikki|luci-app-homeproxy|nikki|mihomo|sing-box)=y' .config
+          check_not "12/18 forbidden-pkgs=off(Samba/HomeProxy)" grep -qE '^CONFIG_PACKAGE_(luci-app-samba4|samba4-server|luci-app-homeproxy|sing-box)=y' .config
+          check "12a/18 luci-app-ssr-plus=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
+          check "12b/18 SSRPlus INCLUDE_Xray=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Xray=y' .config
+          check "12c/18 SSRPlus INCLUDE_Mihomo=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Mihomo=y' .config
+          check "12d/18 SSRPlus INCLUDE_MosDNS=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_MosDNS=y' .config
+          check "12e/18 mosdns=y" grep -qx 'CONFIG_PACKAGE_mosdns=y' .config
+          check "12f/18 xray-core=y" grep -qx 'CONFIG_PACKAGE_xray-core=y' .config
+          check "12g/18 luci-app-nikki=y" grep -qx 'CONFIG_PACKAGE_luci-app-nikki=y' .config
+          check "12h/18 mihomo/mihomo-meta=y" grep -qE '^CONFIG_PACKAGE_(mihomo|mihomo-meta)=y' .config
+          check "12i/18 SSRPlus INCLUDE_GeoData=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_GeoData=y' .config
+          check "12j/18 SSRPlus Nftables_Transparent_Proxy=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_Nftables_Transparent_Proxy=y' .config
+          check "12k/18 SSRPlus Shadowsocks_NONE_Client=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_NONE_Client=y' .config
           check "13/18 zerotier=y" grep -qx 'CONFIG_PACKAGE_zerotier=y' .config
           check "14/18 luci-app-ttyd=y" grep -qx 'CONFIG_PACKAGE_luci-app-ttyd=y' .config
           check "15/18 luci-theme-argon=y" grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
           check "16/18 luci-compat=y" grep -qx 'CONFIG_PACKAGE_luci-compat=y' .config
           check "17/18 curl=y" grep -qx 'CONFIG_PACKAGE_curl=y' .config
           check "18/18 CONFIG_KERNEL_XDP_SOCKETS=y" grep -qx 'CONFIG_KERNEL_XDP_SOCKETS=y' .config
-          echo "门禁通过: 360V6+AX5 / daed / libffi / BPF工具链, 且 Samba/三代理已砍"
+          echo "门禁通过: 360V6+AX5 / daed / libffi / BPF工具链, 且 Samba/HomeProxy 已砍, SSRPlus(mosdns+xray)+Nikki(mihomo) 已保留"
 
       - name: 6a. Get cache week
         id: cache-week
@@ -256,7 +299,7 @@ jobs:
         id: tag
         run: |
           echo "release_tag=${FIRMWARE_NAME}-$(date +"%Y.%m.%d-%H%M")" >> $GITHUB_OUTPUT
-          echo "release_name=IPQ6000 Lite 360V6+AX5 $(date +"%Y.%m.%d")" >> $GITHUB_OUTPUT
+          echo "release_name=IPQ6000 Lite 完整版 360V6+AX5 daed+SSRPlus(mosdns+xray)+Nikki $(date +"%Y.%m.%d")" >> $GITHUB_OUTPUT
 
       - name: 11. Publish Release
         uses: softprops/action-gh-release@v3
@@ -264,9 +307,9 @@ jobs:
           tag_name: ${{ steps.tag.outputs.release_tag }}
           name: ${{ steps.tag.outputs.release_name }}
           body: |
-            ## IPQ6000 Lite 固件 (360V6 + AX5 普通版)
+            ## IPQ6000 Lite 完整版固件 (360V6+AX5 普通版机型, daed+SSRPlus(mosdns+xray)+Nikki(mihomo), 无 Samba/HomeProxy)
 
-            以大硬盘版 ipq6000 成功配置为底改 lite: 机型只留 qihoo_360v6 + redmi_ax5 两台, 砍 Samba 全部, 砍 SSRPlus/Nikki/HomeProxy 三个代理插件及其核心, 只加大鹅 daed (kenzok8/openwrt-daede 最新) 做测试; 其余小插件与大硬盘版一致 (ZeroTier/WireGuard/ttyd/DDNS/UPnP/autoreboot/Argon/luci-compat+curl 一键升级等)。
+            以大硬盘版 ipq6000 成功配置为底改 lite: 机型只留 qihoo_360v6 + redmi_ax5 两台, 砍 Samba/HomeProxy, 保留完整版 daed (kenzok8/openwrt-daede 最新)+SSRPlus(mosdns+xray)+Nikki(mihomo); 其余小插件与大硬盘版一致 (ZeroTier/WireGuard/ttyd/DDNS/UPnP/autoreboot/Argon/luci-compat+curl 一键升级等)。
 
             - 源码: VIKINGYFY/immortalwrt main 锁 f9b0ce7 (与大硬盘版同步), feeds 最新, libffi 补包+门禁保留
             - daed 工具链: clang-18, CONFIG_DEVEL=y, BPF_TOOLCHAIN_HOST_PATH=/usr/lib/llvm-18
