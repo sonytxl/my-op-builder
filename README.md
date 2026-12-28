@@ -1,6 +1,6 @@
 # 🚀 Ecom Gateway 固件工厂
 
-多机型 OpenWrt / ImmortalWrt 云端编译固件，闭源 WiFi 驱动与硬件加速优先，集成代理、远程维护与一键升级。MT7981 每月 2 号自动编译更新；IPQ6000 大硬盘版为正式版（main 分支 NSS 全功能，三擎 SSRPlus(mosdns, GeoData/geosite, Shadowsocks Rust client)+Nikki+HomeProxy，Argon 主题，一键升级，无大鹅），手动触发。
+多机型 OpenWrt / ImmortalWrt 云端编译固件，闭源 WiFi 驱动与硬件加速优先，集成代理、远程维护与一键升级。MT7981 每月 2 号自动编译更新；IPQ6000 大硬盘版为正式版（main 分支 NSS 全功能，三擎 SSRPlus(mosdns, GeoData/geosite)+Nikki+HomeProxy，Argon 主题，一键升级，无大鹅），手动触发。
 
 [![最新固件下载](https://img.shields.io/badge/🚀_下载-Releases-2ea44f?style=for-the-badge&logo=github)](https://github.com/sonytxl/my-op-builder/releases)
 [![编译状态](https://img.shields.io/badge/⚙️_编译-Actions-0969da?style=for-the-badge&logo=github)](https://github.com/sonytxl/my-op-builder/actions)
@@ -10,13 +10,13 @@
 | 机型 | 芯片 | 源码 | 代理插件 | 定位 |
 |---|---|---|---|---|
 | MT7981（XR30 / RAX3000M / 360T7 等） | MT7981 双核 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus + Nikki 三擎（SSRPlus 内置 mosdns 内核，mihomo 共用） | ≤30 台设备办公室 |
-| IPQ6000 大硬盘版：京东云亚瑟 AX1800PRO / 红米 AX5 JDC（魔改 1G 运存） | IPQ6000 四核 | VIKINGYFY ImmortalWrt main 分支，闭源 WiFi + NSS 全功能 | 三擎 SSRPlus(mosdns, GeoData/geosite, Shadowsocks Rust client)+Nikki+HomeProxy（无大鹅） | 50~70 台设备；亚瑟/AX5 JDC 12M HLOS 大分区；带 SMB (Samba4)/ZeroTier/WireGuard/ttyd/DDNS/UPnP、Argon、一键升级；手动编译 |
+| IPQ6000 大硬盘版：京东云亚瑟 AX1800PRO / 红米 AX5 JDC（魔改 1G 运存） | IPQ6000 四核 | VIKINGYFY ImmortalWrt main 分支，闭源 WiFi + NSS 全功能 | 三擎 SSRPlus(mosdns, GeoData/geosite)+Nikki+HomeProxy（无大鹅） | 50~70 台设备；亚瑟/AX5 JDC 12M HLOS 大分区；带 SMB (Samba4)/ZeroTier/WireGuard/ttyd/DDNS/UPnP、Argon、一键升级；手动编译 |
 | IPQ6000 精简版：360V6 / 红米 AX5 | IPQ6000 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎（mihomo 共用，SSRPlus 内置 mosdns 内核） | 50-70 台设备；无 SMB（不带 Samba4） |
 | x86 N100 | Intel N100，4×i226-V 2.5G，8G+128G | ImmortalWrt 24.10 | Nikki + OpenClash（Smart 内核预置）+ SSRPlus（内置 mosdns 内核）+ HomeProxy + PassWall + daed 六擎 | 70+ 用户 / 大流量；电源键连按 3 次或 LuCI「一键升级」页可恢复出厂 |
 | TP-Link XDR6088 | MT7986 四核，双 2.5G 口 | padavanonly 24.10-6.6，闭源 mt_wifi + HNAT | HomeProxy + SSRPlus 双擎 | 测试机，手动编译 |
 | 红米 AX6（魔改 1G 运存） | IPQ8071A 四核 | VIKINGYFY ImmortalWrt，闭源 WiFi + NSS | Nikki + daed + SSRPlus 三擎 | 测试机，手动编译 |
 
-> MTK 闭源源码下 daed（eBPF）会与闭源驱动冲突，MT7981 / MT7986 不带 daed；高通 AX6 与 x86 带 daed；IPQ6000 大硬盘版为正式版，三擎 SSRPlus(mosdns, GeoData/geosite, Shadowsocks Rust client)+Nikki+HomeProxy，无大鹅。同一时间只开一个代理插件。MT7981 每月自动编译，IPQ6000 大硬盘版手动编译；AX6 / XDR6088 为测试机，手动编译。
+> MTK 闭源源码下 daed（eBPF）会与闭源驱动冲突，MT7981 / MT7986 不带 daed；高通 AX6 与 x86 带 daed；IPQ6000 大硬盘版为正式版，三擎 SSRPlus(mosdns, GeoData/geosite)+Nikki+HomeProxy，无大鹅。同一时间只开一个代理插件。MT7981 每月自动编译，IPQ6000 大硬盘版手动编译；AX6 / XDR6088 为测试机，手动编译。
 
 ## ✨ 通用功能
 
