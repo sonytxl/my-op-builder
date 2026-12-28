@@ -55,7 +55,7 @@ jobs:
           if [ ! -d package/libs/libffi ]; then
             echo "补回缺失的 libffi 包定义..."
             mkdir -p package/libs/libffi
-            curl -fsSL https://raw.githubusercontent.com/immortalwrt/immortalwrt/openwrt-24.10/package/libs/libffi/Makefile -o package/libs/libffi/Makefile
+            curl -fsSL https://raw.githubusercontent.com/VIKINGYFY/immortalwrt/owrt/package/libs/libffi/Makefile -o package/libs/libffi/Makefile
           fi
           ls -la package/libs/libffi/
           # Go 工具链统一 27.x (daed 最新版需要, 参考 AX6)
