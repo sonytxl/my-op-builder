@@ -90,7 +90,7 @@ jobs:
           ls package/daede
           test -f package/daede/daed/Makefile && test -f package/daede/luci-app-daede/Makefile && echo 'daede clone OK'
           
-      - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐)
+      - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐 + daed eBPF 注入/四引擎门禁)
         run: |
           chmod +x ./diy-ipq.sh
           # 修正路径魔术：确保脚本在执行时，能精准命中下层 immortalwrt 目录
@@ -108,30 +108,11 @@ jobs:
           sed -i -E '/^# CONFIG_PACKAGE_(luci-app-daede|daed|ip-full|kmod-tun) is not set$/d; /^CONFIG_PACKAGE_(luci-app-daede|daed|ip-full|kmod-tun)=m$/d' .config
           sed -i -E '/^# CONFIG_(DEVEL|USE_LLVM_HOST) is not set$/d' .config
           sed -i -E '/^CONFIG_BPF_TOOLCHAIN_HOST_PATH=/d' .config
-          cat >> .config <<'DAEDE_EOF'
-CONFIG_PACKAGE_luci-app-daede=y
-CONFIG_PACKAGE_daed=y
-CONFIG_PACKAGE_ip-full=y
-CONFIG_PACKAGE_kmod-tun=y
-CONFIG_PACKAGE_kmod-sched-core=y
-CONFIG_PACKAGE_kmod-sched-bpf=y
-CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
-CONFIG_DEVEL=y
-CONFIG_USE_LLVM_HOST=y
-CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"
-DAEDE_EOF
+          printf '%s\n' 'CONFIG_PACKAGE_luci-app-daede=y' 'CONFIG_PACKAGE_daed=y' 'CONFIG_PACKAGE_ip-full=y' 'CONFIG_PACKAGE_kmod-tun=y' 'CONFIG_PACKAGE_kmod-sched-core=y' 'CONFIG_PACKAGE_kmod-sched-bpf=y' 'CONFIG_PACKAGE_kmod-xdp-sockets-diag=y' 'CONFIG_DEVEL=y' 'CONFIG_USE_LLVM_HOST=y' 'CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' >> .config
           for sym in BPF_SYSCALL BPF_JIT BPF_JIT_ALWAYS_ON DEBUG_INFO_BTF DEBUG_INFO_BTF_MODULES NET_CLS_BPF NET_ACT_BPF NET_SCH_INGRESS NET_CLS_ACT CGROUP_BPF KPROBES KPROBE_EVENTS XDP_SOCKETS BPF_STREAM_PARSER LWTUNNEL_BPF; do grep -qx "CONFIG_KERNEL_${sym}=y" .config || echo "CONFIG_KERNEL_${sym}=y" >> .config; done
           sed -i 's/^CONFIG_PACKAGE_ip-tiny=y$/# CONFIG_PACKAGE_ip-tiny is not set/' .config
           sed -i 's/^CONFIG_PACKAGE_ip-full=m$/CONFIG_PACKAGE_ip-full=y/' .config
-          cat >> .config <<'KERNEL_EOF'
-CONFIG_KERNEL_DEBUG_INFO=y
-CONFIG_KERNEL_DEBUG_INFO_BTF=y
-CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
-CONFIG_KERNEL_CGROUPS=y
-CONFIG_KERNEL_CGROUP_BPF=y
-CONFIG_KERNEL_BPF_EVENTS=y
-CONFIG_KERNEL_XDP_SOCKETS=y
-KERNEL_EOF
+          printf '%s\n' 'CONFIG_KERNEL_DEBUG_INFO=y' 'CONFIG_KERNEL_DEBUG_INFO_BTF=y' 'CONFIG_KERNEL_DEBUG_INFO_REDUCED=n' 'CONFIG_KERNEL_CGROUPS=y' 'CONFIG_KERNEL_CGROUP_BPF=y' 'CONFIG_KERNEL_BPF_EVENTS=y' 'CONFIG_KERNEL_XDP_SOCKETS=y' >> .config
 
 
           make defconfig
