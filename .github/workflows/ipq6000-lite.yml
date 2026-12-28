@@ -262,11 +262,25 @@ jobs:
           mkdir -p $CCACHE_DIR
           make download -j$(nproc)
           find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
-          make -j$(nproc) || {
-            echo "多线程编译失败，正在使用单线程生成详细日志..."
-            timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
+          set +o pipefail
+          make -j$(nproc) 2>&1 | tee compile_parallel.log
+          build_status=${PIPESTATUS[0]}
+          set -o pipefail
+          if [ "$build_status" -ne 0 ]; then
+            echo "多线程编译失败，解析失败包并单包详细重编..."
+            failed_pkg=$(grep -oE '(package|target|toolchain|tools)/[^] ]+/compile' compile_parallel.log | tail -n 1 | sed 's#/compile$##' || true)
+            if [ -z "$failed_pkg" ]; then
+              failed_pkg=$(grep -E 'ERROR: .* failed to build' compile_parallel.log | tail -n 1 | sed -E 's/.*ERROR: ([^ ]+) failed to build.*/\1/' || true)
+            fi
+          if [ -n "$failed_pkg" ]; then
+              echo "失败包: $failed_pkg，单包详细编译: make $failed_pkg/compile V=s" | tee compile_error.log
+              timeout 1800 make "$failed_pkg/compile" V=s 2>&1 | tee -a compile_error.log || true
+            else
+            echo "未能解析失败包，回退单线程详细编译..." | tee compile_error.log
+              timeout 1800 make -j1 V=s 2>&1 | tee -a compile_error.log || true
+            fi
             exit 1
-          }
+          fi
           ccache -s || true
 
       - name: 7b. Upload build logs on failure

@@ -104,15 +104,15 @@ jobs:
 
           # 执行外部预置脚本
           ../diy-ipq.sh
-          # daed(大鹅) eBPF 注入: 整组对齐 ipq6000-lite.yml 成功版 (sed 清理 -> 追加 -> kcfg -> 关 ip-tiny -> KERNEL 符号)
+          # daed(大鹅) eBPF 注入: 对齐 ipq6000-lite.yml 成功写法 (追加 DEVEL/HOST_PATH -> kcfg -> sed 清理 -> 关 ip-tiny -> 追加 BPF_TOOLCHAIN_HOST, 不直接写 USE_LLVM_HOST, 由 defconfig 选出)
           sed -i -E '/^# CONFIG_PACKAGE_(luci-app-daede|daed|ip-full|kmod-tun) is not set$/d; /^CONFIG_PACKAGE_(luci-app-daede|daed|ip-full|kmod-tun)=m$/d' .config
-          sed -i -E '/^# CONFIG_(DEVEL|USE_LLVM_HOST) is not set$/d' .config
-          sed -i -E '/^CONFIG_BPF_TOOLCHAIN_HOST_PATH=/d' .config
-          printf '%s\n' 'CONFIG_PACKAGE_luci-app-daede=y' 'CONFIG_PACKAGE_daed=y' 'CONFIG_PACKAGE_ip-full=y' 'CONFIG_PACKAGE_kmod-tun=y' 'CONFIG_PACKAGE_kmod-sched-core=y' 'CONFIG_PACKAGE_kmod-sched-bpf=y' 'CONFIG_PACKAGE_kmod-xdp-sockets-diag=y' 'CONFIG_DEVEL=y' 'CONFIG_USE_LLVM_HOST=y' 'CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' >> .config
+          printf '%s\n' 'CONFIG_PACKAGE_luci-app-daede=y' 'CONFIG_PACKAGE_daed=y' 'CONFIG_PACKAGE_ip-full=y' 'CONFIG_PACKAGE_kmod-tun=y' 'CONFIG_PACKAGE_kmod-sched-core=y' 'CONFIG_PACKAGE_kmod-sched-bpf=y' 'CONFIG_PACKAGE_kmod-xdp-sockets-diag=y' 'CONFIG_DEVEL=y' 'CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' >> .config
           for sym in BPF_SYSCALL BPF_JIT BPF_JIT_ALWAYS_ON DEBUG_INFO_BTF DEBUG_INFO_BTF_MODULES NET_CLS_BPF NET_ACT_BPF NET_SCH_INGRESS NET_CLS_ACT CGROUP_BPF KPROBES KPROBE_EVENTS XDP_SOCKETS BPF_STREAM_PARSER LWTUNNEL_BPF; do grep -qx "CONFIG_KERNEL_${sym}=y" .config || echo "CONFIG_KERNEL_${sym}=y" >> .config; done
+          sed -i "/^# CONFIG_DEVEL is not set/d; /^# CONFIG_BPF_TOOLCHAIN_HOST is not set/d; /^CONFIG_BPF_TOOLCHAIN_PREBUILT=y/d; /^CONFIG_BPF_TOOLCHAIN_BUILD=y/d; /^# CONFIG_USE_LLVM_HOST is not set/d" .config
+          sed -i -E '/^# CONFIG_BPF_TOOLCHAIN_HOST_PATH is not set/d; /^# CONFIG_KERNEL_(DEBUG_INFO|DEBUG_INFO_REDUCED|DEBUG_INFO_BTF|CGROUPS|CGROUP_BPF|BPF_EVENTS|XDP_SOCKETS) is not set/d' .config
           sed -i 's/^CONFIG_PACKAGE_ip-tiny=y$/# CONFIG_PACKAGE_ip-tiny is not set/' .config
           sed -i 's/^CONFIG_PACKAGE_ip-full=m$/CONFIG_PACKAGE_ip-full=y/' .config
-          printf '%s\n' 'CONFIG_KERNEL_DEBUG_INFO=y' 'CONFIG_KERNEL_DEBUG_INFO_BTF=y' 'CONFIG_KERNEL_DEBUG_INFO_REDUCED=n' 'CONFIG_KERNEL_CGROUPS=y' 'CONFIG_KERNEL_CGROUP_BPF=y' 'CONFIG_KERNEL_BPF_EVENTS=y' 'CONFIG_KERNEL_XDP_SOCKETS=y' >> .config
+          printf '%s\n' 'CONFIG_KERNEL_DEBUG_INFO=y' 'CONFIG_KERNEL_DEBUG_INFO_BTF=y' 'CONFIG_KERNEL_DEBUG_INFO_REDUCED=n' 'CONFIG_KERNEL_CGROUPS=y' 'CONFIG_KERNEL_CGROUP_BPF=y' 'CONFIG_KERNEL_BPF_EVENTS=y' 'CONFIG_KERNEL_XDP_SOCKETS=y' 'CONFIG_BPF_TOOLCHAIN_HOST=y' >> .config
 
 
           make defconfig
