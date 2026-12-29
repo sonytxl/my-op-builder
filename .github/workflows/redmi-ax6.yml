@@ -1,4 +1,6 @@
-# 简介: Redmi AX6 编译; Go 工具链统一最新版 1.27.5 (sbwml/packages_lang_golang 27.x)
+# Build OP for redmi-ax6
+# Route: VIKINGYFY main (lock f9b0ce7, per ipq6000-lite success method: libffi + gate, daed, ninja/upx prebuild+symlink, apt complete)
+# Plugins unchanged: Nikki + daed + SSRPlus(mosdns)
 name: Build OP for redmi-ax6
 
 on:
@@ -9,8 +11,8 @@ permissions:
 
 env:
   OPENWRT_SOURCE: https://github.com/VIKINGYFY/immortalwrt
-  OPENWRT_BRANCH: "owrt"
-  UPSTREAM_COMMIT: "8207f64cbc57d12b11f78ddb5cd1ddac863f5b1a" # 2026-12-16 验证版
+  OPENWRT_BRANCH: "main"
+  UPSTREAM_COMMIT: "f9b0ce7"
   CONFIG_NAME: redmi-ax6.config
   FIRMWARE_NAME: redmi-ax6
 
@@ -23,175 +25,237 @@ jobs:
         uses: actions/checkout@v7
 
       - name: 2. Free Disk Space, Init Env & Pre-install eBPF Toolchain
+        timeout-minutes: 35
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules
           sudo docker image prune --all --force
-          
           sudo fallocate -l 10G /mnt/swapfile
           sudo chmod 600 /mnt/swapfile
           sudo mkswap /mnt/swapfile
           sudo swapon /mnt/swapfile
-          
           sudo npm install -g pnpm
           sudo -E apt-get -qq update
-          sudo -E apt-get -qq install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang-18 cmake cpio curl device-tree-compiler flex gawk gettext gcc-multilib g++-multilib git gperf help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libreadline-dev libssl-dev libtool llvm-18 ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-pyelftools python3-setuptools qemu-utils rsync squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip wget xmlto xxd zlib1g-dev libzstd-dev zstd
+          sudo -E apt-get -qq install -y ccache autoconf automake autopoint binutils bison build-essential bzip2 clang-18 cmake cpio curl device-tree-compiler flex gawk gcc-multilib g++-multilib gettext git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool llvm-18 lrzsz mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-docutils python3-pip python3-ply python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev
+          sudo -E apt-get -qq install -y build-essential clang-18 llvm-18 flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3-setuptools rsync swig unzip zlib1g-dev file wget curl ccache libelf-dev dwarves python3-dev python3-pyelftools device-tree-compiler qemu-utils genext2fs squashfs-tools zstd libzstd-dev
+          sudo -E apt-get -qq autoremove --purge
+          sudo -E apt-get -qq clean
+          sudo ln -sf /usr/bin/clang-18 /usr/local/bin/clang
+          sudo ln -sf /usr/bin/llc-18 /usr/local/bin/llc
+          clang --version | head -1
+          df -h /
 
-      - name: 3. Clone Correct OpenWrt source code
+      - name: 3. Clone Source Code
         run: |
-          git clone --depth 1 -b $OPENWRT_BRANCH $OPENWRT_SOURCE immortalwrt
-          cd immortalwrt && git fetch --depth 1 origin $UPSTREAM_COMMIT && git checkout $UPSTREAM_COMMIT && cd ..
+          git clone --filter=blob:none $OPENWRT_SOURCE immortalwrt
+          cd immortalwrt
+          git checkout -q $UPSTREAM_COMMIT
+          git rev-parse --short HEAD
+          ls -la
 
       - name: 4a. Get cache week
         id: cache-week
         run: echo "week=$(date +%Y-%U)" >> $GITHUB_OUTPUT
 
-      - name: 4. ⚡ Setup OpenWrt Ccache (统一 IPQ807x 家族硬件加速缓存键)
+      - name: 4. Restore ccache (ipq807x family, weekly refresh)
         uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/immortalwrt/.ccache
-          # 修正：把键值牢牢锁定在 IPQ807x 战神家族，白嫖更纯净的高通硬件加速中间件
           key: ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-${{ steps.cache-week.outputs.week }}
           restore-keys: |
             ${{ runner.os }}-openwrt-ipq807x-owrt-ccache-
 
-      - name: 5. Load Feeds (含 Nikki) & Clone kenzok8 openwrt-daede
+      - name: 5. Update & Install Feeds
         run: |
           cd immortalwrt
-          echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
-          echo "src-git helloworld https://github.com/fw876/helloworld.git;dev" >> feeds.conf.default
+          grep -q 'helloworld' feeds.conf.default || echo 'src-git helloworld https://github.com/fw876/helloworld.git' >> feeds.conf.default
+          grep -q 'nikki' feeds.conf.default || echo 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main' >> feeds.conf.default
           ./scripts/feeds update -a
-          # Go 1.27.5: replace immortalwrt golang (1.23.x) with sbwml packages_lang_golang 27.x (f6dc3b9)
+          # golang: replace with sbwml 27.x pinned (go1.27.5)
           rm -rf feeds/packages/lang/golang
           git clone -b 27.x https://github.com/sbwml/packages_lang_golang.git feeds/packages/lang/golang
           git -C feeds/packages/lang/golang checkout -q f6dc3b9
-          grep -q 'GO_VERSION_MAJOR_MINOR:=1.27' feeds/packages/lang/golang/golang/Makefile
-          grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang/Makefile
           rm -rf feeds/packages/lang/golang/.git
+          grep -q 'GO_VERSION_MAJOR_MINOR:=1.27' feeds/packages/lang/golang/golang/Makefile || { echo 'unexpected golang version'; grep -m2 'GO_VERSION' feeds/packages/lang/golang/golang/Makefile; exit 1; }
+          grep -q 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang/Makefile || { echo 'unexpected golang patch'; grep -m2 'GO_VERSION' feeds/packages/lang/golang/golang/Makefile; exit 1; }
           ./scripts/feeds install -a
-          rm -rf package/dae package/daed package/luci-app-daed package/luci-app-daede package/feeds/packages/dae package/feeds/packages/daed package/feeds/luci/luci-app-daed package/feeds/helloworld/luci-app-daed package/feeds/*/dae package/feeds/*/daed package/feeds/*/luci-app-daed package/feeds/*/luci-app-daede
-          git clone --depth 1 -b main https://github.com/kenzok8/openwrt-daede.git package/daede # kenzok8/openwrt-daede latest main, daed 2026.12.15, clang23 eBPF invalid variable-offset fix
-          
-      - name: 6. ✨ Generate the .config file (硬核写入闪存与缓存对齐)
+          # libffi: VIKINGYFY main feeds/packages may lack it; fetch from owrt official if missing
+          if [ ! -d package/libs/libffi ]; then
+            mkdir -p package/libs/libffi
+            curl -fsSL https://raw.githubusercontent.com/openwrt/packages/master/libs/libffi/Makefile -o package/libs/libffi/Makefile
+          fi
+          ls -la package/libs/libffi/
+          # daed: drop conflicting copies, use kenzok8 latest daede only
+          rm -rf package/dae package/daed package/luci-app-daed package/daede feeds/packages/net/dae feeds/packages/net/daed feeds/luci/applications/luci-app-daed feeds/kenzo/daed feeds/kenzo/luci-app-daed feeds/small/daed feeds/small/luci-app-daed package/feeds/packages/dae package/feeds/packages/daed package/feeds/luci/luci-app-daed package/feeds/kenzo/daed package/feeds/kenzo/luci-app-daed package/feeds/small/daed package/feeds/small/luci-app-daed
+          git clone --depth 1 -b main https://github.com/kenzok8/openwrt-daede.git package/daede
+          grep -m1 'PKG_VERSION' package/daede/daed/Makefile || true
+
+      - name: 6. Load Config & DIY
         run: |
           chmod +x ./diy-ipq.sh
-          # 修正路径魔术：确保脚本在执行时，能精准命中下层 immortalwrt 目录
-          cp .config ./immortalwrt/.config 2>/dev/null || true
-          
+          cp .config ./immortalwrt/.config || true
           cd immortalwrt
+          # daed: inject eBPF kernel options into config-6.12 (target + generic)
+          for f in target/linux/qualcommax/config-6.12 target/linux/generic/config-6.12; do
+            if [ -f "$f" ]; then
+              cat >> "$f" <<'KEOF'
+          CONFIG_BPF=y
+          CONFIG_BPF_SYSCALL=y
+          CONFIG_BPF_JIT=y
+          CONFIG_BPF_JIT_ALWAYS_ON=y
+          CONFIG_BPF_JIT_DEFAULT_ON=y
+          CONFIG_BPF_STREAM_PARSER=y
+          CONFIG_CGROUP_BPF=y
+          CONFIG_DEBUG_INFO_BTF=y
+          CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT=y
+          CONFIG_FPROBE=y
+          CONFIG_FUNCTION_TRACER=y
+          CONFIG_KPROBES=y
+          CONFIG_KPROBE_EVENTS=y
+          CONFIG_UPROBES=y
+          CONFIG_UPROBE_EVENTS=y
+          CONFIG_XDP_SOCKETS=y
+          CONFIG_XDP_SOCKETS_DIAG=y
+          CONFIG_NET_CLS_BPF=y
+          CONFIG_NET_ACT_BPF=y
+          CONFIG_BPF_EVENTS=y
+          CONFIG_BPF_LSM=y
+          CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,integrity,bpf"
+          KEOF
+            fi
+          done
           cp ../$CONFIG_NAME .config
-          
-          # daede / eBPF / BTF 内核依赖硬要求 (原 ax6-d 注入, 合并后搬到 ax6)
-          cat <<EOF >> .config
-          CONFIG_KERNEL_DEBUG_INFO=y
-          CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
-          CONFIG_KERNEL_DEBUG_INFO_BTF=y
+          cat >> .config <<'EOF'
+          CONFIG_KERNEL_BPF=y
+          CONFIG_KERNEL_BPF_SYSCALL=y
+          CONFIG_KERNEL_BPF_JIT=y
           CONFIG_KERNEL_CGROUPS=y
           CONFIG_KERNEL_CGROUP_BPF=y
+          CONFIG_KERNEL_DEBUG_INFO=y
+          CONFIG_KERNEL_DEBUG_INFO_DWARF5=y
+          CONFIG_KERNEL_DEBUG_INFO_BTF=y
+          CONFIG_KERNEL_DEBUG_INFO_BTF_MODULES=y
+          CONFIG_KERNEL_DEBUG_INFO_REDUCED=n
+          CONFIG_KERNEL_KPROBES=y
+          CONFIG_KERNEL_UPROBES=y
+          CONFIG_KERNEL_XDP_SOCKETS=y
+          CONFIG_KERNEL_NET_CLS_BPF=y
+          CONFIG_KERNEL_NET_ACT_BPF=y
           CONFIG_KERNEL_BPF_EVENTS=y
           CONFIG_DEVEL=y
           CONFIG_BPF_TOOLCHAIN_HOST=y
           CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"
-          CONFIG_KERNEL_XDP_SOCKETS=y
-          CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
+          CONFIG_KERNEL_CC_IS_CLANG=y
+          CONFIG_KERNEL_CLANG_VERSION="18"
+          CONFIG_KERNEL_LLVM_VERSION="18"
+          CONFIG_USE_LLVM_HOST=y
           CONFIG_PACKAGE_luci-app-daede=y
           CONFIG_PACKAGE_daed=y
+          CONFIG_PACKAGE_libffi=y
+          CONFIG_PACKAGE_upx=y
+          CONFIG_PACKAGE_mosdns=y
           EOF
-
-          # 执行外部预置脚本
           ../diy-ipq.sh
-
-          # Nikki geo 共用: 软链到 v2ray 预置数据, 不运行时下载 (128M 闪存 overlay 余量小)
+          # nikki geo data symlink fix
           mkdir -p files/etc/nikki/run
           ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
           ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.dat
-
-          sed -i "/^# CONFIG_DEVEL is not set/d; /^# CONFIG_BPF_TOOLCHAIN_HOST is not set/d; /^CONFIG_BPF_TOOLCHAIN_PREBUILT=y/d; /^CONFIG_BPF_TOOLCHAIN_BUILD=y/d; /^# CONFIG_USE_LLVM_HOST is not set/d" .config
-          test -x /usr/lib/llvm-18/bin/clang && /usr/lib/llvm-18/bin/clang --version | head -1
+          ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.metadb
+          ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.metadb
+          sed -i '/CONFIG_PACKAGE_ip-full=/d; /CONFIG_PACKAGE_kmod-nft-offload=/d; /CONFIG_PACKAGE_kmod-nft-fullcone=/d; /CONFIG_PACKAGE_nftables-json=/d; /CONFIG_PACKAGE_ip-tiny=/d' .config
+          sed -i '/^# CONFIG_DEVEL is not set/d; /^# CONFIG_BPF_TOOLCHAIN_HOST is not set/d; /^# CONFIG_KERNEL_BPF is not set/d; /^# CONFIG_KERNEL_DEBUG_INFO_BTF is not set/d; /^# CONFIG_KERNEL_CGROUP_BPF is not set/d' .config
+          test -x /usr/lib/llvm-18/bin/clang
+          /usr/lib/llvm-18/bin/clang --version | head -1
           make defconfig
-          grep -q "^CONFIG_USE_LLVM_HOST=y" .config
-          grep -q "^CONFIG_BPF_TOOLCHAIN_HOST_PATH=\"/usr/lib/llvm-18\"" .config
-          grep -E "^CONFIG_(DEVEL|USE_LLVM_HOST|BPF_TOOLCHAIN_HOST)" .config
-
-          # ip-full 替换 mini 版, 确保 eBPF 路由表挂载成功 (原 ax6-d 修正)
-          sed -i 's/CONFIG_PACKAGE_ip-tiny=y/# CONFIG_PACKAGE_ip-tiny is not set/g' .config
-          sed -i 's/CONFIG_PACKAGE_ip-full=m/CONFIG_PACKAGE_ip-full=y/g' .config
-          echo "CONFIG_PACKAGE_ip-full=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-tun=y" >> .config
-          echo "CONFIG_PACKAGE_kmod-sched-core=y" >> .config
-
+          grep -iE 'llvm|clang|bpf|btf' .config | head -40
+          grep -q '^CONFIG_USE_LLVM_HOST=y' .config || { echo 'USE_LLVM_HOST dropped'; grep -i llvm .config; exit 1; }
+          grep -q '^CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' .config || { echo 'BPF_TOOLCHAIN_HOST_PATH dropped'; grep BPF_TOOLCHAIN .config; exit 1; }
+          grep -E 'CONFIG_DEVEL|CONFIG_BPF_TOOLCHAIN_HOST' .config || true
+          echo 'CONFIG_PACKAGE_ip-full=y' >> .config
+          echo 'CONFIG_PACKAGE_kmod-tun=y' >> .config
+          echo 'CONFIG_PACKAGE_kmod-sched-core=y' >> .config
+          echo 'CONFIG_PACKAGE_kmod-sched-bpf=y' >> .config
+          echo 'CONFIG_PACKAGE_kmod-xdp-sockets-diag=y' >> .config
           make defconfig
+          make defconfig
+          # 门禁: 机型 + 插件 Nikki/daed/SSRPlus(mosdns) + libffi/upx
+          grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
+          grep -q '^CONFIG_PACKAGE_nikki=y' .config
+          grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
+          grep -q '^CONFIG_PACKAGE_daed=y' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-daede=y' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
+          grep -q '^CONFIG_PACKAGE_mosdns=y' .config
+          grep -q '^CONFIG_PACKAGE_libffi=y' .config
+          grep -q '^CONFIG_PACKAGE_upx=y' .config
+          grep -E 'CONFIG_PACKAGE_(nikki|mihomo-alpha|daed|luci-app-daede|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
           cp .config ../$CONFIG_NAME-build
 
-      - name: 7. Download packages
+      - name: 7. Download DL Package
         run: |
           cd immortalwrt
-          make download -j8
-          find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
+          make download -j$(nproc)
+          find dl -size -1024c -exec ls -l {} \;
+          find dl -size -1024c -exec rm -f {} \;
 
-      - name: 8. Compile the firmware (限流防爆，精准对齐官方全局缓存)
+      - name: 8. Compile Firmware
         id: compile
+        timeout-minutes: 350
         run: |
           cd immortalwrt
-          # 修正：将编译阶段的 ccache 直接锁死在第4步开辟的物理工作区，解决路径打架报错
           export CCACHE_DIR=${{ github.workspace }}/immortalwrt/.ccache
           ccache -M 2G
-          
-          echo -e "$(nproc) thread compile"
+          # ninja/upx 预编+软链
+          make tools/ninja/compile V=s
+          make package/feeds/packages/upx/host/compile V=s
+          test -x staging_dir/hostpkg/bin/upx
+          ln -sf ../../hostpkg/bin/upx staging_dir/host/bin/upx
+          ls -l staging_dir/host/bin/upx staging_dir/hostpkg/bin/upx
+          echo "$(nproc) thread compile"
           make -j$(nproc) || {
-            echo "多线程编译失败，正在使用单线程生成详细日志..."
+            echo 'parallel build failed, retry single thread with verbose log'
             timeout 1800 make -j1 V=s 2>&1 | tee compile_error.log
             exit 1
           }
 
-      - name: 9. Upload build logs on failure
+      - name: 9. Upload failure log
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: OpenWrt_compile_error_log
+          name: compile-error-log-${{ env.FIRMWARE_NAME }}
           path: immortalwrt/compile_error.log
-          
+          if-no-files-found: ignore
+
       - name: 10. Package firmware
         if: success()
         run: |
           mkdir -p firmware_release
-          find immortalwrt/bin/targets/ -type f \( -name "*.bin" -o -name "*.img" -o -name "*.ubi" \) -exec cp {} ./firmware_release/ \;
-          cd firmware_release
-          FIRMWARE_DATE=$(date +%Y-%m-%d)
-          # 修正：固件命名完美对齐红米 Redmi-AX6 生产力标记
-          for f in *; do mv "$f" "Redmi-AX6-${FIRMWARE_DATE}-${f}"; done
-          
-      - name: 11. Generate release tag
+          BUILD_DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
+          find immortalwrt/bin/targets -type f \( -name '*.bin' -o -name '*.img' -o -name '*.ubi' \) | while read file; do
+            filename=$(basename "$file")
+            cp -v "$file" "firmware_release/Redmi-AX6-${BUILD_DATE}-${filename}"
+          done
+          ls -lh firmware_release/
+
+      - name: 11. Set release tag/date
         if: success()
         run: |
-          echo "release_tag=$(TZ='Asia/Shanghai' date +"%Y.%m.%d-%H%M")" >> $GITHUB_ENV
-          echo "release_date=$(TZ='Asia/Shanghai' date +"%Y-%m-%d %H:%M")" >> $GITHUB_ENV
-          
-      - name: 12. Upload firmware to Release
-        uses: softprops/action-gh-release@v3
+          echo "RELEASE_TAG=${FIRMWARE_NAME}-$(TZ=Asia/Shanghai date +%Y.%m.%d-%H%M)" >> $GITHUB_ENV
+          echo "RELEASE_DATE=$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')" >> $GITHUB_ENV
+
+      - name: 12. Publish release
         if: success()
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ env.release_tag }}
-          name: "🚀 红米AX6 闭源满血三擎版 (${{ env.release_date }})"
-          files: firmware_release/*
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: 【Redmi AX6】${{ env.RELEASE_DATE }} 自动构建固件
           body: |
-            ## 🚀 红米AX6专属高能固件（每月2号自动云更新）
-            - **源码物料**: `VIKINGYFY/immortalwrt` (owrt 分支)
-            - **硬核底座**: Linux 6.18 内核 + 纯血高通原厂闭源 Wi-Fi 驱动 + NSS 12.5 纯硬件数据流卸载
-            
-            🚀 **开箱即用自动化**:
-            - 自动定时重启，TTYD网页终端，DDNS满血版 wget-ssl，UPnP高并发端口映射
-            
-            🧩 **内嵌核心军火库**:
-            - ✈ **跨境三擎**: Nikki + daed + SSRPlus (mihomo 共用, SSRPlus 内置 mosdns 内核); 一键升级/备份 (LuCI 入口)
-            - 📦 **128M 闪存说明**: 已砍 OpenClash/PassWall; GeoIP/GeoSite 编译时预置一份 daed/Nikki 共用, 请勿开启 geo 自动更新; 三个代理同时只开一个
-        
-            - 🌍 **异地维护**: WireGuard 硬件加速管道 + ZeroTier 远程通道
-            - 🎨 **视觉交互**: 现代科技暗黑 Argon 主题 + 100% 汉化对齐
-            
-            ⚙️ **默认基建配线**:
-            - 默认管理 IP: `192.168.61.1`
-            - 默认登录密码: `无` (请登录后第一时间自行设定)
-            - 默认无缝 Wi-Fi:`Ecom-WiFi`  密码: `password`
-            - 交付打包时间: ${{ env.release_date }}
+            🚀 Redmi AX6 固件已更新！
+            📌 源码: VIKINGYFY/immortalwrt main 分支 (锁 f9b0ce7, 照 ipq6000-lite 成功方法)
+            🛡️ 硬核底座: VIKINGYFY main + NSS 硬件卸载
+            📦 内置插件: Nikki(mihomo-alpha) + daed + SSRPlus(mosdns)
+            ⏰ 构建时间: ${{ env.RELEASE_DATE }} (北京时间)
+            ℹ️ 说明: 本固件每月2号自动构建一次，也可手动触发。
+          files: firmware_release/*
+          fail_on_unmatched_files: true
