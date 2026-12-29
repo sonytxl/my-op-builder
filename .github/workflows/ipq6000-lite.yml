@@ -265,6 +265,8 @@ jobs:
           mkdir -p $CCACHE_DIR
           make download -j$(nproc)
           find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
+          make package/feeds/helloworld/upx/host/compile V=s
+          test -x staging_dir/host/bin/upx
           set +o pipefail
           make -j$(nproc) 2>&1 | tee compile_parallel.log
           build_status=${PIPESTATUS[0]}
