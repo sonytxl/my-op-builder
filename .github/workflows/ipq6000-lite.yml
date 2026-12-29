@@ -267,7 +267,7 @@ jobs:
           find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
           make tools/ninja/compile V=s
           make package/feeds/packages/upx/host/compile V=s
-          test -x staging_dir/host/bin/upx
+          test -x staging_dir/hostpkg/bin/upx
           set +o pipefail
           make -j$(nproc) 2>&1 | tee compile_parallel.log
           build_status=${PIPESTATUS[0]}
