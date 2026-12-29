@@ -165,6 +165,7 @@ jobs:
           CONFIG_PACKAGE_ip-full=y
           CONFIG_PACKAGE_kmod-tun=y
           CONFIG_PACKAGE_kmod-sched-core=y
+          CONFIG_PACKAGE_upx=y
           CONFIG_DEVEL=y
           CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"
           LITE_EOF
@@ -235,6 +236,7 @@ jobs:
           check "12i/18 SSRPlus INCLUDE_GeoData=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_GeoData=y' .config
           check "12j/18 SSRPlus Nftables_Transparent_Proxy=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_Nftables_Transparent_Proxy=y' .config
           check "12k/18 SSRPlus Shadowsocks_NONE_Client=y" grep -qx 'CONFIG_PACKAGE_luci-app-ssr-plus_INCLUDE_Shadowsocks_NONE_Client=y' .config
+          check "12l/18 upx=y" grep -qx 'CONFIG_PACKAGE_upx=y' .config
           check "13/18 zerotier=y" grep -qx 'CONFIG_PACKAGE_zerotier=y' .config
           check "14/18 luci-app-ttyd=y" grep -qx 'CONFIG_PACKAGE_luci-app-ttyd=y' .config
           check "15/18 luci-theme-argon=y" grep -qx 'CONFIG_PACKAGE_luci-theme-argon=y' .config
