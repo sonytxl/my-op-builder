@@ -263,13 +263,6 @@ jobs:
           mkdir -p $CCACHE_DIR
           make download -j$(nproc)
           find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
-          # 编译前强制重建 upx host，确保 staging_dir/host/bin/upx 存在
-          make tools/upx/clean V=s || true
-          rm -f staging_dir/host/bin/upx
-          make tools/upx/download V=s
-          make tools/upx/host-compile V=s || make tools/upx/compile V=s
-          test -x staging_dir/host/bin/upx
-          ls -l staging_dir/host/bin/upx
           set +o pipefail
           make -j$(nproc) 2>&1 | tee compile_parallel.log
           build_status=${PIPESTATUS[0]}
