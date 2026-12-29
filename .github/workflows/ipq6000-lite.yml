@@ -265,7 +265,7 @@ jobs:
           mkdir -p $CCACHE_DIR
           make download -j$(nproc)
           find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
-          make tools/ninja/host/compile V=s
+          make tools/ninja/compile V=s
           make package/feeds/packages/upx/host/compile V=s
           test -x staging_dir/host/bin/upx
           set +o pipefail
