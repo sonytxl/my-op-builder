@@ -183,6 +183,8 @@ jobs:
           make defconfig
           # 门禁: 机型 + 插件 csshnpd/SSRPlus(xray+mihomo+mosdns)/daede + libffi/upx
           echo 'gate: target'; grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
+          echo 'gate:ipq-wifi-redmi_ax6'; grep -q '^CONFIG_PACKAGE_ipq-wifi-redmi_ax6=y' .config
+          echo 'gate:ath11k-firmware-ipq8074-ddwrt'; grep -q '^CONFIG_PACKAGE_ath11k-firmware-ipq8074-ddwrt=y' .config
 
 
           echo 'gate: mihomo'; grep -q '^CONFIG_PACKAGE_mihomo=y' .config
