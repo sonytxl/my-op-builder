@@ -182,19 +182,19 @@ jobs:
           make defconfig
           make defconfig
           # 门禁: 机型 + 插件 Nikki/csshnpd/SSRPlus(mosdns) + libffi/upx
-          grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
-          grep -q '^CONFIG_PACKAGE_nikki=y' .config
-          grep -q '^CONFIG_PACKAGE_mihomo-meta=y' .config
-          grep -q '^CONFIG_PACKAGE_mihomo=y' .config
-          ! grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
-          grep -q '^CONFIG_PACKAGE_csshnpd=y' .config
-          grep -q '^CONFIG_PACKAGE_luci-app-csshnpd=y' .config
-          grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
-          grep -q '^CONFIG_PACKAGE_mosdns=y' .config
-          grep -q '^CONFIG_PACKAGE_libffi=y' .config
-          grep -q '^CONFIG_PACKAGE_upx=y' .config
-          grep -q '^CONFIG_PACKAGE_ip-full=y' .config
-          grep -q '^CONFIG_PACKAGE_kmod-tun=y' .config
+          echo 'gate: target'; grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
+          echo 'gate: nikki'; grep -q '^CONFIG_PACKAGE_nikki=y' .config
+          echo 'gate: mihomo-meta'; grep -q '^CONFIG_PACKAGE_mihomo-meta=y' .config
+          echo 'gate: mihomo'; grep -q '^CONFIG_PACKAGE_mihomo=y' .config
+          echo 'gate: no-mihomo-alpha'; ! grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
+          echo 'gate: csshnpd'; grep -q '^CONFIG_PACKAGE_csshnpd=y' .config
+          echo 'gate: luci-app-csshnpd'; grep -q '^CONFIG_PACKAGE_luci-app-csshnpd=y' .config
+          echo 'gate: luci-app-ssr-plus'; grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
+          echo 'gate: mosdns'; grep -q '^CONFIG_PACKAGE_mosdns=y' .config
+          echo 'gate: libffi'; grep -q '^CONFIG_PACKAGE_libffi=y' .config
+          echo 'gate: upx'; grep -q '^CONFIG_PACKAGE_upx=y' .config
+          echo 'gate: ip-full'; grep -q '^CONFIG_PACKAGE_ip-full=y' .config
+          echo 'gate: kmod-tun'; grep -q '^CONFIG_PACKAGE_kmod-tun=y' .config
           grep -E 'CONFIG_PACKAGE_(nikki|mihomo-meta|csshnpd|luci-app-csshnpd|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
           cp .config ../$CONFIG_NAME-build
 
