@@ -152,6 +152,11 @@ jobs:
           CONFIG_PACKAGE_libffi=y
           CONFIG_PACKAGE_upx=y
           CONFIG_PACKAGE_mosdns=y
+          CONFIG_PACKAGE_nikki=y
+          CONFIG_PACKAGE_luci-app-nikki=y
+          CONFIG_PACKAGE_mihomo=y
+          CONFIG_PACKAGE_mihomo-meta=y
+          # CONFIG_PACKAGE_mihomo-alpha is not set
           EOF
           ../diy-ipq.sh
           # nikki geo data symlink fix
@@ -179,14 +184,16 @@ jobs:
           # 门禁: 机型 + 插件 Nikki/daed/SSRPlus(mosdns) + libffi/upx
           grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
           grep -q '^CONFIG_PACKAGE_nikki=y' .config
-          grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
+          grep -q '^CONFIG_PACKAGE_mihomo-meta=y' .config
+          grep -q '^CONFIG_PACKAGE_mihomo=y' .config
+          ! grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
           grep -q '^CONFIG_PACKAGE_daed=y' .config
           grep -q '^CONFIG_PACKAGE_luci-app-daede=y' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
           grep -q '^CONFIG_PACKAGE_mosdns=y' .config
           grep -q '^CONFIG_PACKAGE_libffi=y' .config
           grep -q '^CONFIG_PACKAGE_upx=y' .config
-          grep -E 'CONFIG_PACKAGE_(nikki|mihomo-alpha|daed|luci-app-daede|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
+          grep -E 'CONFIG_PACKAGE_(nikki|mihomo-meta|daed|luci-app-daede|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
           cp .config ../$CONFIG_NAME-build
 
       - name: 7. Download DL Package
@@ -251,7 +258,7 @@ jobs:
             🚀 Redmi AX6 固件已更新！
             📌 源码: VIKINGYFY/immortalwrt main 分支 (锁 f9b0ce7, 照 ipq6000-lite 成功方法)
             🛡️ 硬核底座: VIKINGYFY main + NSS 硬件卸载
-            📦 内置插件: Nikki(mihomo-alpha) + daed + SSRPlus(mosdns)
+            📦 内置插件: Nikki(mihomo-meta) + daed + SSRPlus(mosdns)
             ⏰ 构建时间: ${{ env.RELEASE_DATE }} (北京时间)
             ℹ️ 说明: 本固件每月2号自动构建一次，也可手动触发。
           files: firmware_release/*
