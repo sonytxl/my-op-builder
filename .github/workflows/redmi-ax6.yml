@@ -123,6 +123,7 @@ jobs:
             fi
           done
           cp ../$CONFIG_NAME .config
+          sed -i '/^# CONFIG_PACKAGE_luci-app-nikki is not set/d' .config
           cat >> .config <<'EOF'
           CONFIG_KERNEL_BPF=y
           CONFIG_KERNEL_BPF_SYSCALL=y
@@ -156,7 +157,6 @@ jobs:
           CONFIG_PACKAGE_luci-app-nikki=y
           CONFIG_PACKAGE_mihomo=y
           CONFIG_PACKAGE_mihomo-meta=y
-          # CONFIG_PACKAGE_mihomo-alpha is not set
           EOF
           ../diy-ipq.sh
           # nikki geo data symlink fix
@@ -165,7 +165,7 @@ jobs:
           ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.dat
           ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.metadb
           ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.metadb
-          sed -i '/CONFIG_PACKAGE_ip-full=/d; /CONFIG_PACKAGE_kmod-nft-offload=/d; /CONFIG_PACKAGE_kmod-nft-fullcone=/d; /CONFIG_PACKAGE_nftables-json=/d; /CONFIG_PACKAGE_ip-tiny=/d' .config
+          sed -i '/CONFIG_PACKAGE_kmod-nft-offload=/d; /CONFIG_PACKAGE_kmod-nft-fullcone=/d; /CONFIG_PACKAGE_nftables-json=/d; /CONFIG_PACKAGE_ip-tiny=/d' .config
           sed -i '/^# CONFIG_DEVEL is not set/d; /^# CONFIG_BPF_TOOLCHAIN_HOST is not set/d; /^# CONFIG_KERNEL_BPF is not set/d; /^# CONFIG_KERNEL_DEBUG_INFO_BTF is not set/d; /^# CONFIG_KERNEL_CGROUP_BPF is not set/d' .config
           test -x /usr/lib/llvm-18/bin/clang
           /usr/lib/llvm-18/bin/clang --version | head -1
