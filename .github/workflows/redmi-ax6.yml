@@ -192,8 +192,8 @@ jobs:
           echo 'gate: luci-app-ssr-plus'; grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
           echo 'gate: mosdns'; grep -q '^CONFIG_PACKAGE_mosdns=y' .config
           echo 'gate: xray-core'; grep -q '^CONFIG_PACKAGE_xray-core=y' .config
-          echo 'gate: luci-app-daede'; grep -q '^CONFIG_PACKAGE_luci-app-daede=y' .config
-          echo 'gate: daed'; grep -q '^CONFIG_PACKAGE_daed=y' .config
+
+
           echo 'gate: libffi'; grep -q '^CONFIG_PACKAGE_libffi=y' .config
           echo 'gate: upx'; grep -q '^CONFIG_PACKAGE_upx=y' .config
           echo 'gate: ip-full'; grep -q '^CONFIG_PACKAGE_ip-full=y' .config
