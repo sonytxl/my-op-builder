@@ -93,6 +93,8 @@ jobs:
           chmod +x ./diy-ipq.sh
           cp .config ./immortalwrt/.config || true
           cd immortalwrt
+          cp ../$CONFIG_NAME .config
+          ../diy-ipq.sh
           # daed: inject eBPF kernel options into config-6.12 (target + generic)
           for f in target/linux/qualcommax/config-6.12 target/linux/generic/config-6.12; do
             if [ -f "$f" ]; then
@@ -122,7 +124,6 @@ jobs:
           KEOF
             fi
           done
-          cp ../$CONFIG_NAME .config
           sed -i '/^# CONFIG_PACKAGE_luci-app-nikki is not set/d' .config
           cat >> .config <<'EOF'
           CONFIG_KERNEL_BPF=y
@@ -157,8 +158,12 @@ jobs:
           CONFIG_PACKAGE_luci-app-nikki=y
           CONFIG_PACKAGE_mihomo=y
           CONFIG_PACKAGE_mihomo-meta=y
+          CONFIG_PACKAGE_ip-full=y
+          CONFIG_PACKAGE_kmod-tun=y
+          CONFIG_PACKAGE_kmod-sched-core=y
+          CONFIG_PACKAGE_kmod-sched-bpf=y
+          CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
           EOF
-          ../diy-ipq.sh
           # nikki geo data symlink fix
           mkdir -p files/etc/nikki/run
           ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
@@ -174,11 +179,6 @@ jobs:
           grep -q '^CONFIG_USE_LLVM_HOST=y' .config || { echo 'USE_LLVM_HOST dropped'; grep -i llvm .config; exit 1; }
           grep -q '^CONFIG_BPF_TOOLCHAIN_HOST_PATH="/usr/lib/llvm-18"' .config || { echo 'BPF_TOOLCHAIN_HOST_PATH dropped'; grep BPF_TOOLCHAIN .config; exit 1; }
           grep -E 'CONFIG_DEVEL|CONFIG_BPF_TOOLCHAIN_HOST' .config || true
-          echo 'CONFIG_PACKAGE_ip-full=y' >> .config
-          echo 'CONFIG_PACKAGE_kmod-tun=y' >> .config
-          echo 'CONFIG_PACKAGE_kmod-sched-core=y' >> .config
-          echo 'CONFIG_PACKAGE_kmod-sched-bpf=y' >> .config
-          echo 'CONFIG_PACKAGE_kmod-xdp-sockets-diag=y' >> .config
           make defconfig
           make defconfig
           # 门禁: 机型 + 插件 Nikki/daed/SSRPlus(mosdns) + libffi/upx
@@ -193,6 +193,8 @@ jobs:
           grep -q '^CONFIG_PACKAGE_mosdns=y' .config
           grep -q '^CONFIG_PACKAGE_libffi=y' .config
           grep -q '^CONFIG_PACKAGE_upx=y' .config
+          grep -q '^CONFIG_PACKAGE_ip-full=y' .config
+          grep -q '^CONFIG_PACKAGE_kmod-tun=y' .config
           grep -E 'CONFIG_PACKAGE_(nikki|mihomo-meta|daed|luci-app-daede|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
           cp .config ../$CONFIG_NAME-build
 
