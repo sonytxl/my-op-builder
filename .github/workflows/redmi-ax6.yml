@@ -1,6 +1,6 @@
 # Build OP for redmi-ax6
 # Route: VIKINGYFY main (lock f9b0ce7, per ipq6000-lite success method: libffi + gate, daed, ninja/upx prebuild+symlink, apt complete)
-# Plugins unchanged: Nikki + daed + SSRPlus(mosdns)
+# Plugins: SSRPlus full (xray+mihomo+mosdns) + daede
 name: Build OP for redmi-ax6
 
 on:
@@ -67,7 +67,7 @@ jobs:
         run: |
           cd immortalwrt
           grep -q 'helloworld' feeds.conf.default || echo 'src-git helloworld https://github.com/fw876/helloworld.git' >> feeds.conf.default
-          grep -q 'nikki' feeds.conf.default || echo 'src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main' >> feeds.conf.default
+
           ./scripts/feeds update -a
           # golang: replace with sbwml 27.x pinned (go1.27.5)
           rm -rf feeds/packages/lang/golang
@@ -124,7 +124,7 @@ jobs:
           KEOF
             fi
           done
-          sed -i '/^# CONFIG_PACKAGE_luci-app-nikki is not set/d' .config
+
           cat >> .config <<'EOF'
           CONFIG_KERNEL_BPF=y
           CONFIG_KERNEL_BPF_SYSCALL=y
@@ -154,22 +154,22 @@ jobs:
           CONFIG_PACKAGE_libffi=y
           CONFIG_PACKAGE_upx=y
           CONFIG_PACKAGE_mosdns=y
-          CONFIG_PACKAGE_nikki=y
-          CONFIG_PACKAGE_luci-app-nikki=y
+
+
           CONFIG_PACKAGE_mihomo=y
-          CONFIG_PACKAGE_mihomo-meta=y
+
           CONFIG_PACKAGE_ip-full=y
           CONFIG_PACKAGE_kmod-tun=y
           CONFIG_PACKAGE_kmod-sched-core=y
           CONFIG_PACKAGE_kmod-sched-bpf=y
           CONFIG_PACKAGE_kmod-xdp-sockets-diag=y
           EOF
-          # nikki geo data symlink fix
-          mkdir -p files/etc/nikki/run
-          ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.dat
-          ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.dat
-          ln -sf /usr/share/v2ray/geoip.dat files/etc/nikki/run/geoip.metadb
-          ln -sf /usr/share/v2ray/geosite.dat files/etc/nikki/run/geosite.metadb
+
+
+
+
+
+
           sed -i '/CONFIG_PACKAGE_kmod-nft-offload=/d; /CONFIG_PACKAGE_kmod-nft-fullcone=/d; /CONFIG_PACKAGE_nftables-json=/d; /CONFIG_PACKAGE_ip-tiny=/d' .config
           sed -i '/^# CONFIG_DEVEL is not set/d; /^# CONFIG_BPF_TOOLCHAIN_HOST is not set/d; /^# CONFIG_KERNEL_BPF is not set/d; /^# CONFIG_KERNEL_DEBUG_INFO_BTF is not set/d; /^# CONFIG_KERNEL_CGROUP_BPF is not set/d' .config
           test -x /usr/lib/llvm-18/bin/clang
@@ -181,21 +181,24 @@ jobs:
           grep -E 'CONFIG_DEVEL|CONFIG_BPF_TOOLCHAIN_HOST' .config || true
           make defconfig
           make defconfig
-          # 门禁: 机型 + 插件 Nikki/csshnpd/SSRPlus(mosdns) + libffi/upx
+          # 门禁: 机型 + 插件 csshnpd/SSRPlus(xray+mihomo+mosdns)/daede + libffi/upx
           echo 'gate: target'; grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
-          echo 'gate: nikki'; grep -q '^CONFIG_PACKAGE_nikki=y' .config
-          echo 'gate: mihomo-meta'; grep -q '^CONFIG_PACKAGE_mihomo-meta=y' .config
+
+
           echo 'gate: mihomo'; grep -q '^CONFIG_PACKAGE_mihomo=y' .config
           echo 'gate: no-mihomo-alpha'; ! grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
           echo 'gate: csshnpd'; grep -q '^CONFIG_PACKAGE_csshnpd=y' .config
           echo 'gate: luci-app-csshnpd'; grep -q '^CONFIG_PACKAGE_luci-app-csshnpd=y' .config
           echo 'gate: luci-app-ssr-plus'; grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
           echo 'gate: mosdns'; grep -q '^CONFIG_PACKAGE_mosdns=y' .config
+          echo 'gate: xray-core'; grep -q '^CONFIG_PACKAGE_xray-core=y' .config
+          echo 'gate: luci-app-daede'; grep -q '^CONFIG_PACKAGE_luci-app-daede=y' .config
+          echo 'gate: daed'; grep -q '^CONFIG_PACKAGE_daed=y' .config
           echo 'gate: libffi'; grep -q '^CONFIG_PACKAGE_libffi=y' .config
           echo 'gate: upx'; grep -q '^CONFIG_PACKAGE_upx=y' .config
           echo 'gate: ip-full'; grep -q '^CONFIG_PACKAGE_ip-full=y' .config
           echo 'gate: kmod-tun'; grep -q '^CONFIG_PACKAGE_kmod-tun=y' .config
-          grep -E 'CONFIG_PACKAGE_(nikki|mihomo-meta|csshnpd|luci-app-csshnpd|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
+          grep -E 'CONFIG_PACKAGE_(csshnpd|luci-app-csshnpd|luci-app-ssr-plus|xray-core|mihomo|mosdns|luci-app-daede|daed|libffi|upx)=y' .config
           cp .config ../$CONFIG_NAME-build
 
       - name: 7. Download DL Package
@@ -260,7 +263,7 @@ jobs:
             🚀 Redmi AX6 固件已更新！
             📌 源码: VIKINGYFY/immortalwrt main 分支 (锁 f9b0ce7, 照 ipq6000-lite 成功方法)
             🛡️ 硬核底座: VIKINGYFY main + NSS 硬件卸载
-            📦 内置插件: Nikki(mihomo-meta) + daed + SSRPlus(mosdns)
+            📦 内置插件: SSRPlus(xray+mihomo+mosdns) + daede
             ⏰ 构建时间: ${{ env.RELEASE_DATE }} (北京时间)
             ℹ️ 说明: 本固件每月2号自动构建一次，也可手动触发。
           files: firmware_release/*
