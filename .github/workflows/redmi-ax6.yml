@@ -82,7 +82,7 @@ jobs:
           # libffi: VIKINGYFY main feeds/packages may lack it; fetch from owrt official if missing
           if [ ! -d package/libs/libffi ]; then
             mkdir -p package/libs/libffi
-            curl -fsSL https://raw.githubusercontent.com/openwrt/packages/master/libs/libffi/Makefile -o package/libs/libffi/Makefile
+            curl -fsSL https://raw.githubusercontent.com/VIKINGYFY/immortalwrt/owrt/package/libs/libffi/Makefile -o package/libs/libffi/Makefile
           fi
           ls -la package/libs/libffi/
           # daed: drop conflicting copies, use kenzok8 latest daede only
