@@ -181,7 +181,7 @@ jobs:
           grep -E 'CONFIG_DEVEL|CONFIG_BPF_TOOLCHAIN_HOST' .config || true
           make defconfig
           make defconfig
-          # 门禁: 机型 + 插件 csshnpd/SSRPlus(xray+mihomo+mosdns)/daede + libffi/upx
+          # 门禁: 机型 + 插件 SSRPlus(xray+mihomo+mosdns)/daede + libffi/upx
           echo 'gate: target'; grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
           echo 'gate:ipq-wifi-redmi_ax6'; grep -q '^CONFIG_PACKAGE_ipq-wifi-redmi_ax6=y' .config
           echo 'gate:ath11k-firmware-ipq8074-ddwrt'; grep -q '^CONFIG_PACKAGE_ath11k-firmware-ipq8074-ddwrt=y' .config
@@ -189,8 +189,8 @@ jobs:
 
           echo 'gate: mihomo'; grep -q '^CONFIG_PACKAGE_mihomo=y' .config
           echo 'gate: no-mihomo-alpha'; ! grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
-          echo 'gate: csshnpd'; grep -q '^CONFIG_PACKAGE_csshnpd=y' .config
-          echo 'gate: luci-app-csshnpd'; grep -q '^CONFIG_PACKAGE_luci-app-csshnpd=y' .config
+          true # NoPorts removed
+          true # NoPorts luci removed
           echo 'gate: luci-app-ssr-plus'; grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
           echo 'gate: mosdns'; grep -q '^CONFIG_PACKAGE_mosdns=y' .config
           echo 'gate: xray-core'; grep -q '^CONFIG_PACKAGE_xray-core=y' .config
@@ -200,7 +200,7 @@ jobs:
           echo 'gate: upx'; grep -q '^CONFIG_PACKAGE_upx=y' .config
           echo 'gate: ip-full'; grep -q '^CONFIG_PACKAGE_ip-full=y' .config
           echo 'gate: kmod-tun'; grep -q '^CONFIG_PACKAGE_kmod-tun=y' .config
-          grep -E 'CONFIG_PACKAGE_(csshnpd|luci-app-csshnpd|luci-app-ssr-plus|xray-core|mihomo|mosdns|luci-app-daede|daed|libffi|upx)=y' .config
+          grep -E 'CONFIG_PACKAGE_(luci-app-ssr-plus|xray-core|mihomo|mosdns|luci-app-daede|daed|libffi|upx)=y' .config
           cp .config ../$CONFIG_NAME-build
 
       - name: 7. Download DL Package
