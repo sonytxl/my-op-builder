@@ -170,17 +170,27 @@ st() { printf '%s|%s|%s|%s\n' "$1" "$2" "$VER" "$3" > "$STATUS.tmp"; mv "$STATUS
 fail() { st error 0 "$1"; exit 1; }
 mkdir /tmp/ecom-update.lock 2>/dev/null || { echo "升级/检查正在进行中"; exit 1; }
 trap 'rm -rf /tmp/ecom-update.lock' EXIT
+if [ "$MODE" = "url" ]; then
+  # 手动地址升级：贴完整固件 URL，可刷回旧版本；校验文件名含本机 board 对应的 sysupgrade 标识，防刷错机型
+  URL="$2"
+  case "$URL" in http://*|https://*) ;; *) fail "手动地址须为 http(s) 完整固件 URL";; esac
+  NAME=$(basename "${URL%%\?*}")
+  LNAME=$(echo "$NAME" | tr 'A-Z' 'a-z')
+  case "$LNAME" in *.bin) ;; *) fail "手动地址须为 sysupgrade .bin 固件文件";; esac
+  echo "$LNAME" | grep -q "$PATTERN" || fail "文件名与本机机型不匹配（期望含 $PATTERN），已拒绝: $NAME"
+  VER="手动地址"; TOTAL=0
+else
 st check 5 "正在查询最新版本..."
 curl -sL --connect-timeout 15 "https://api.github.com/repos/sonytxl/my-op-builder/releases?per_page=30" -o /tmp/ecom-releases.json || fail "查询最新版本失败（网络）"
 set -- $(awk -v pat="$PATTERN" '/"tag_name":/ {gsub(/[\",]/,"",$2); tag=$2} /"size":/ {gsub(/,/,"",$2); size=$2} /"browser_download_url":/ {gsub(/"/,"",$2); if (tolower($2) ~ pat) {print tag, size, $2; exit}}' /tmp/ecom-releases.json)
 [ -n "$3" ] || fail "未找到匹配本机型的最新固件"
 VER="$1"; TOTAL="$2"; URL="$3"; NAME=$(basename "$URL")
-if [ "$MODE" = "check" ]; then st checked 0 "最新版本 $VER：$NAME（$((TOTAL/1048576)) MB），点开始升级刷机"; exit 0; fi
+if [ "$MODE" = "check" ]; then st checked 0 "最新版本 $VER：$NAME（$((TOTAL/1048576)) MB），点开始升级刷机"; exit 0; fi; fi
 st backup 10 "最新版本 $VER，正在备份配置..."
 sysupgrade -b "/root/backup-$(date +%Y%m%d).tar.gz" >/dev/null 2>&1
 dl() {
   rm -f /tmp/fw.bin
-  curl -L --connect-timeout 15 -o /tmp/fw.bin "$1" &
+  curl -fL --connect-timeout 15 -o /tmp/fw.bin "$1" &
   pid=$!
   while kill -0 $pid 2>/dev/null; do
     sz=$(stat -c%s /tmp/fw.bin 2>/dev/null || echo 0)
@@ -210,9 +220,16 @@ function index()
   entry({"admin","system","ecom_update_run"}, call("run_update")).leaf=true
   entry({"admin","system","ecom_update_check"}, call("check_update")).leaf=true
   entry({"admin","system","ecom_update_status"}, call("status")).leaf=true
+  entry({"admin","system","ecom_update_url"}, call("run_url")).leaf=true
 end
 function run_update()
   luci.sys.call("/usr/bin/ecom-update >/tmp/ecom-update.log 2>&1 &")
+  luci.http.redirect(luci.dispatcher.build_url("admin/system/ecom_update"))
+end
+function run_url()
+  local u=luci.http.formvalue("url") or ""
+  u=u:gsub("^%s+",""):gsub("%s+$","")
+  luci.sys.call("/usr/bin/ecom-update url '"..u:gsub("'","'\\''").."' >/tmp/ecom-update.log 2>&1 &")
   luci.http.redirect(luci.dispatcher.build_url("admin/system/ecom_update"))
 end
 function check_update()
@@ -230,9 +247,13 @@ LUA
 cat > package/base-files/files/usr/lib/lua/luci/view/ecom/update.htm <<'HTM'
 <%+header%>
 <h2>一键升级</h2>
-<p>先检查最新版本，再开始升级；下载、校验、刷机进度实时显示，刷机时请勿断电。</p>
+<p>先检查最新版本，再开始升级；也可粘贴完整固件 URL 按手动地址升级（可刷回旧版本，自动校验机型）；下载、校验、刷机进度实时显示，刷机时请勿断电。</p>
 <p><a class="btn" href="<%=luci.dispatcher.build_url('admin/system/ecom_update_check')%>">检查最新版本</a>
 <a class="btn cbi-button-action" href="<%=luci.dispatcher.build_url('admin/system/ecom_update_run')%>" onclick="return confirm('确认下载并刷入最新固件？')">开始升级</a></p>
+<form method="post" action="<%=luci.dispatcher.build_url('admin/system/ecom_update_url')%>" onsubmit="return confirm('确认按手动地址下载并刷机？可刷回旧版本，保留配置。')">
+<input type="hidden" name="token" value="<%=token%>"><p><input type="text" name="url" style="width:70%;max-width:640px" placeholder="手动地址：粘贴完整固件 URL（...-sysupgrade.bin，可刷回旧版本）" required>
+<button class="btn cbi-button-action" type="submit">按地址升级</button></p>
+</form>
 <div style="border:1px solid #ccc;height:22px;max-width:640px"><div id="ecom-bar" style="background:#2a7;height:100%;width:0%"></div></div>
 <p id="ecom-status">正在读取状态…</p>
 <script>
