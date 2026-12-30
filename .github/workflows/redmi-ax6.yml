@@ -181,21 +181,21 @@ jobs:
           grep -E 'CONFIG_DEVEL|CONFIG_BPF_TOOLCHAIN_HOST' .config || true
           make defconfig
           make defconfig
-          # 门禁: 机型 + 插件 Nikki/daed/SSRPlus(mosdns) + libffi/upx
+          # 门禁: 机型 + 插件 Nikki/csshnpd/SSRPlus(mosdns) + libffi/upx
           grep -E 'CONFIG_TARGET_.*redmi_ax6.*=y' .config
           grep -q '^CONFIG_PACKAGE_nikki=y' .config
           grep -q '^CONFIG_PACKAGE_mihomo-meta=y' .config
           grep -q '^CONFIG_PACKAGE_mihomo=y' .config
           ! grep -q '^CONFIG_PACKAGE_mihomo-alpha=y' .config
-          grep -q '^CONFIG_PACKAGE_daed=y' .config
-          grep -q '^CONFIG_PACKAGE_luci-app-daede=y' .config
+          grep -q '^CONFIG_PACKAGE_csshnpd=y' .config
+          grep -q '^CONFIG_PACKAGE_luci-app-csshnpd=y' .config
           grep -q '^CONFIG_PACKAGE_luci-app-ssr-plus=y' .config
           grep -q '^CONFIG_PACKAGE_mosdns=y' .config
           grep -q '^CONFIG_PACKAGE_libffi=y' .config
           grep -q '^CONFIG_PACKAGE_upx=y' .config
           grep -q '^CONFIG_PACKAGE_ip-full=y' .config
           grep -q '^CONFIG_PACKAGE_kmod-tun=y' .config
-          grep -E 'CONFIG_PACKAGE_(nikki|mihomo-meta|daed|luci-app-daede|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
+          grep -E 'CONFIG_PACKAGE_(nikki|mihomo-meta|csshnpd|luci-app-csshnpd|luci-app-ssr-plus|mosdns|libffi|upx)=y' .config
           cp .config ../$CONFIG_NAME-build
 
       - name: 7. Download DL Package
