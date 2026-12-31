@@ -3,6 +3,9 @@ name: Build OP for x86-n100
 
 on:
   workflow_dispatch:
+  schedule:
+    # 北京时间每月2号06:17 UTC每月1号22:17
+    - cron: '17 22 1 * *'
   
 permissions:
   contents: write
