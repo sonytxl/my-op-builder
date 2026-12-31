@@ -4,8 +4,8 @@ name: Build OP for MT7981 (24.10-6.6)
 on:
   workflow_dispatch:
   schedule:
-    # 每月 2 号自动编译
-    - cron: '0 22 1 * *'
+    # 每月 2 号自动编译 00:17 北京时间
+    - cron: '17 16 1 * *'
 
 permissions:
   contents: write
