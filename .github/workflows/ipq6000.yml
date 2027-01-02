@@ -5,8 +5,8 @@ name: Build OP for ipq6000 (四引擎 SSRPlus+Nikki+HomeProxy+daed)
 on:
   workflow_dispatch:
   schedule:
-    # 北京时间每月2号01:47 UTC每月1号17:47
-    - cron: '47 17 1 * *'
+    # 北京时间每月2号01:00 UTC每月1号17:00
+    - cron: '0 17 1 * *'
 
 permissions:
   contents: write

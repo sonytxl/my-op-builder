@@ -6,8 +6,8 @@ name: Build OP for redmi-ax6
 on:
   workflow_dispatch:
   schedule:
-    # 北京时间每月2号04:47 UTC每月1号20:47
-    - cron: '47 20 1 * *'
+    # 北京时间每月2号02:00 UTC每月1号18:00
+    - cron: '0 18 1 * *'
 
 permissions:
   contents: write
